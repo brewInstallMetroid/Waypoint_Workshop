@@ -1,0 +1,2835 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width,initial-scale=1" />
+        <title>Waypoint Workshop</title>
+        <style>
+            .maperror {
+                display: none;
+                position: absolute;
+                left: 50%;
+                top: 50%;
+                transform: translate(-50%, -50%);
+                max-width: 370px;
+                background: #fff;
+                padding: 12px 15px;
+                border: 1px solid #c5ced6;
+                border-radius: 7px;
+                box-shadow: 0 2px 10px #0003;
+                z-index: 4;
+                text-align: center;
+                color: #3a4752;
+            }
+            .maptools {
+                position: absolute;
+                z-index: 6;
+                top: 10px;
+                left: 50%;
+                transform: translateX(-50%);
+                display: flex;
+                gap: 4px;
+                flex-wrap: wrap;
+                background: #ffffffed;
+                padding: 5px;
+                border-radius: 7px;
+                box-shadow: 0 1px 6px #0003;
+            }
+            .maptools button {
+                padding: 6px 9px;
+                color: #176ac0;
+            }
+            .maptools button.active {
+                background: #e7f1ff;
+                border-color: #4387d4;
+            }
+            .maptools button.modehelp {
+                color: #53616d;
+            }
+            .maptools select {
+                font: inherit;
+                padding: 6px 9px;
+                border: 1px solid #b9c4ce;
+                border-radius: 5px;
+                background: white;
+                color: #176ac0;
+                cursor: pointer;
+            }
+            .settings details {
+                grid-column: 1/-1;
+                border: 1px solid #d5dce2;
+                border-radius: 5px;
+            }
+            .settings summary {
+                padding: 8px 10px;
+                cursor: pointer;
+                color: #176ac0;
+                background: #f5f9fd;
+            }
+            .detailbody {
+                padding: 9px;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 9px;
+            }
+            .split-limit label {
+                min-height: 2.5em;
+                display: flex;
+                align-items: flex-end;
+                line-height: 1.25;
+            }
+            .toolrow {
+                display: flex;
+                gap: 6px;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+            .toolrow input {
+                max-width: 140px;
+            }
+            .poi {
+                position: absolute;
+                z-index: 3;
+                transform: translate(-50%, -50%);
+                width: 24px;
+                height: 24px;
+                border: 2px solid white;
+                border-radius: 50%;
+                background: #f6a623;
+                color: #1c2730;
+                display: grid;
+                place-items: center;
+                font-size: 13px;
+                box-shadow: 0 1px 5px #0008;
+                cursor: pointer;
+            }
+            .area-handle {
+                position: absolute;
+                z-index: 4;
+                transform: translate(-50%, -50%);
+                width: 13px;
+                height: 13px;
+                min-width: 13px;
+                min-height: 13px;
+                padding: 0;
+                border: 2px solid #fff;
+                border-radius: 50%;
+                background: #1683e6;
+                box-shadow: 0 1px 4px #0008;
+                cursor: move;
+                touch-action: none;
+            }
+            .area-handle.mid {
+                width: 11px;
+                height: 11px;
+                min-width: 11px;
+                min-height: 11px;
+                background: #8cc8ff;
+            }
+            .point {
+                width: 40px;
+                height: 48px;
+                border: 0;
+                padding: 0;
+                background: transparent;
+                display: block;
+                transform: translate(-50%, -50%) rotate(var(--heading, 0deg)) translateY(-24px);
+                filter: drop-shadow(0 1px 3px #0009);
+            }
+            .point svg {
+                display: block;
+                width: 100%;
+                height: 100%;
+                overflow: visible;
+            }
+            .point.sel {
+                background: transparent;
+                outline: 0;
+                filter: drop-shadow(0 0 4px #fff) drop-shadow(0 1px 3px #0009);
+            }
+            .poi-radius {
+                position: absolute;
+                z-index: 4;
+                transform: translate(-50%, -50%);
+                width: 12px;
+                height: 12px;
+                min-width: 12px;
+                min-height: 12px;
+                padding: 0;
+                border: 2px solid white;
+                border-radius: 50%;
+                background: #1683e6;
+                box-shadow: 0 1px 4px #0008;
+                cursor: crosshair;
+                touch-action: none;
+            }
+            dialog {
+                border: 0;
+                border-radius: 9px;
+                padding: 0;
+                width: min(390px, calc(100vw - 32px));
+                box-shadow: 0 8px 35px #0006;
+                color: #18212b;
+            }
+            dialog::backdrop {
+                background: #14202a66;
+            }
+            .edithead {
+                padding: 14px 18px;
+                background: #17232e;
+                color: #fff;
+                font-weight: 650;
+                font-size: 16px;
+            }
+            .editbody {
+                padding: 14px 18px;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+            }
+            .editbody .field.full {
+                grid-column: 1/-1;
+            }
+            .editbody .field input,
+            .editbody .field select {
+                width: 100%;
+                padding: 8px;
+                border: 1px solid #cbd4dc;
+                border-radius: 5px;
+                font: inherit;
+            }
+            .editcheck {
+                grid-column: 1/-1;
+                color: #43515e;
+            }
+            .editactions {
+                display: flex;
+                justify-content: space-between;
+                padding: 12px 18px;
+                border-top: 1px solid #e2e7eb;
+            }
+            :root {
+                font:
+                    14px/1.4 system-ui,
+                    Segoe UI,
+                    sans-serif;
+                color: #18212b;
+                background: #f3f5f7;
+            }
+            * {
+                box-sizing: border-box;
+            }
+            body {
+                margin: 0;
+                height: 100vh;
+                display: flex;
+                flex-direction: column;
+            }
+            header {
+                height: 58px;
+                background: #17232e;
+                color: white;
+                display: flex;
+                align-items: center;
+                padding: 0 20px;
+                gap: 16px;
+            }
+            header strong {
+                font-size: 17px;
+            }
+            header span {
+                color: #b8c5ce;
+            }
+            .drone-select {
+                font: inherit;
+                padding: 5px 9px;
+                border: 1px solid #394957;
+                border-radius: 5px;
+                background: #17222d;
+                color: #b9d8ff;
+                cursor: pointer;
+            }
+            .toolbar {
+                display: flex;
+                gap: 8px;
+                padding: 10px 14px;
+                background: white;
+                border-bottom: 1px solid #d8dee4;
+                align-items: center;
+                flex-wrap: wrap;
+            }
+            button,
+            .filebtn {
+                font: inherit;
+                border: 1px solid #b9c4ce;
+                background: white;
+                color: #17232e;
+                padding: 7px 11px;
+                border-radius: 6px;
+                cursor: pointer;
+            }
+            button.primary {
+                background: #1774bb;
+                color: white;
+                border-color: #1774bb;
+            }
+            button:hover,
+            .filebtn:hover {
+                filter: brightness(0.96);
+            }
+            button:disabled {
+                opacity: 0.45;
+                cursor: default;
+            }
+            .spacer {
+                flex: 1;
+            }
+            .layout {
+                min-height: 0;
+                flex: 1;
+                display: grid;
+                grid-template-columns: minmax(420px, 1fr) 370px;
+            }
+            .mapbox {
+                position: relative;
+                overflow: hidden;
+                background: #d9e3e8;
+                cursor: crosshair;
+            }
+            .tiles {
+                position: absolute;
+                inset: 0;
+                overflow: hidden;
+                cursor: grab;
+            }
+            .tiles.drag {
+                cursor: grabbing;
+            }
+            .tile {
+                position: absolute;
+                width: 256px;
+                height: 256px;
+            }
+            .route {
+                position: absolute;
+                inset: 0;
+                width: 100%;
+                height: 100%;
+                pointer-events: none;
+            }
+            .point {
+                position: absolute;
+                z-index: 3;
+                width: 35px;
+                height: 40px;
+                min-width: 0;
+                min-height: 0;
+                padding: 0;
+                border: 0;
+                border-radius: 0;
+                background: transparent;
+                color: transparent;
+                font-size: inherit;
+                display: block;
+                place-items: initial;
+                box-shadow: none;
+                cursor: pointer;
+                transform: translate(-50%, -50%) rotate(var(--heading, 0deg)) translateY(-20px);
+            }
+            .point.sel {
+                background: transparent;
+                outline: 0;
+            }
+            .hint {
+                position: absolute;
+                left: 12px;
+                top: 12px;
+                background: #ffffffeb;
+                padding: 8px 10px;
+                border-radius: 6px;
+                box-shadow: 0 1px 5px #0003;
+                z-index: 5;
+            }
+            .attribution {
+                position: absolute;
+                right: 2px;
+                bottom: 2px;
+                background: #ffffffdd;
+                font-size: 11px;
+                padding: 1px 4px;
+                z-index: 5;
+            }
+            .panel {
+                background: white;
+                border-left: 1px solid #d6dde3;
+                display: flex;
+                flex-direction: column;
+                min-height: 0;
+            }
+            .panel h2 {
+                font-size: 15px;
+                margin: 0;
+                padding: 13px 15px;
+                border-bottom: 1px solid #e3e7eb;
+            }
+            .waypoints-head {
+                display: flex;
+                align-items: center;
+                gap: 7px;
+            }
+            .waypoints-head button {
+                margin-left: auto;
+                font-size: 12px;
+                padding: 4px 8px;
+            }
+            .panel.waypoints-expanded > h2:first-child,
+            .panel.waypoints-expanded > .settings {
+                display: none;
+            }
+            .panel.waypoints-expanded .list {
+                flex: 1;
+                min-height: 0;
+            }
+            .settings {
+                padding: 12px 15px;
+                border-bottom: 1px solid #e3e7eb;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 9px;
+            }
+            .field label {
+                display: block;
+                color: #53616d;
+                font-size: 12px;
+                margin: 0 0 3px;
+            }
+            .field input,
+            .field select {
+                width: 100%;
+                padding: 7px;
+                border: 1px solid #cbd4dc;
+                border-radius: 5px;
+                font: inherit;
+            }
+            .field.full {
+                grid-column: 1/-1;
+            }
+            .list {
+                overflow: auto;
+                flex: 1;
+            }
+            .row {
+                display: grid;
+                grid-template-columns: 28px 1fr 1fr 30px;
+                gap: 6px;
+                align-items: center;
+                padding: 8px 12px;
+                border-bottom: 1px solid #edf0f2;
+                cursor: pointer;
+            }
+            .row.active {
+                background: #eef6fc;
+            }
+            .row small {
+                color: #65727d;
+            }
+            .row input {
+                min-width: 0;
+                width: 100%;
+                padding: 5px;
+                border: 1px solid #d0d7de;
+                border-radius: 4px;
+            }
+            .row button {
+                padding: 3px 7px;
+            }
+            .status {
+                padding: 7px 12px;
+                color: #52616d;
+                background: #f8fafb;
+                border-top: 1px solid #e3e7eb;
+                font-size: 12px;
+            }
+            .foot {
+                padding: 8px 14px;
+                color: #52616d;
+                background: white;
+                border-top: 1px solid #d8dee4;
+                font-size: 12px;
+            }
+            .mobile {
+                display: none;
+            }
+            @media (max-width: 900px) {
+                .layout {
+                    grid-template-columns: 1fr;
+                    grid-template-rows: 52vh 1fr;
+                }
+                .panel {
+                    border-left: 0;
+                    border-top: 1px solid #d6dde3;
+                }
+                .settings {
+                    grid-template-columns: repeat(3, 1fr);
+                }
+                .list {
+                    max-height: 22vh;
+                }
+            }
+            /* Dark workspace theme */
+            :root {
+                color-scheme: dark;
+                color: #e4ebf2;
+                background: #111820;
+            }
+            body {
+                background: #111820;
+                color: #e4ebf2;
+            }
+            header {
+                background: #0d141b;
+                border-bottom: 1px solid #2b3946;
+            }
+            .toolbar,
+            .panel,
+            .foot {
+                background: #1a242e;
+                color: #e4ebf2;
+            }
+            .toolbar {
+                border-bottom-color: #2d3a46;
+            }
+            .panel {
+                border-left-color: #2d3a46;
+            }
+            .panel h2,
+            .settings,
+            .editactions {
+                border-color: #2d3a46;
+            }
+            .settings details {
+                border-color: #344351;
+                background: #18222b;
+            }
+            .settings summary {
+                background: #202d39;
+                color: #9cc8ff;
+            }
+            .field label,
+            .row small {
+                color: #a7b5c2;
+            }
+            button,
+            .filebtn,
+            .field input,
+            .field select,
+            .row input,
+            .editbody .field input,
+            .editbody .field select,
+            .maptools select {
+                background: #202c37;
+                color: #e6edf4;
+                border-color: #435361;
+            }
+            button:hover,
+            .filebtn:hover {
+                filter: brightness(1.14);
+            }
+            button.primary {
+                background: #1266ac;
+                border-color: #2485d0;
+                color: #fff;
+            }
+            button:disabled {
+                color: #93a0ab;
+            }
+            .hint,
+            .maptools {
+                background: #17222dee;
+                color: #e6edf4;
+                border: 1px solid #394957;
+                box-shadow: 0 2px 12px #0008;
+            }
+            .maptools button {
+                color: #b9d8ff;
+            }
+            .maptools button.active {
+                background: #153b5d;
+                border-color: #4b9ce2;
+                color: #fff;
+            }
+            .maptools button.modehelp {
+                color: #b6c1ca;
+            }
+            .maptools select {
+                color: #b9d8ff;
+            }
+            .attribution {
+                background: #111a22db;
+                color: #c6d0d8;
+            }
+            .maperror {
+                background: #1d2934;
+                color: #e5edf4;
+                border-color: #4a5a68;
+                box-shadow: 0 4px 18px #0009;
+            }
+            .row {
+                border-bottom-color: #2a3742;
+            }
+            .row.active {
+                background: #20384b;
+            }
+            .status {
+                background: #151f28;
+                color: #aebbc6;
+                border-top-color: #2d3a46;
+            }
+            .foot {
+                border-top-color: #2d3a46;
+                color: #9eacb8;
+            }
+            .foot {
+                width: calc(100% - 370px);
+            }
+            .overlap-warning {
+                margin: 0;
+                padding: 8px 10px;
+                border: 1px solid #80642a;
+                border-radius: 5px;
+                background: #3a2e17;
+                color: #f1d28a;
+                font-size: 12px;
+            }
+            .mission-limit {
+                margin: 0;
+                padding: 8px 10px;
+                border: 1px solid #344958;
+                border-radius: 5px;
+                background: #17232d;
+                color: #c6d5e1;
+                font-size: 12px;
+            }
+
+            .mission-limit.warn {
+                border-color: #80642a;
+                background: #3a2e17;
+                color: #f1d28a;
+            }
+            .split-note,
+            .split-preview {
+                font-size: 12px;
+                color: #aab8c4;
+            }
+            .split-preview {
+                padding: 8px 10px;
+                border: 1px solid #344351;
+                border-radius: 5px;
+                background: #151f28;
+                line-height: 1.5;
+            }
+            dialog {
+                background: #1b2630;
+                color: #e5edf4;
+                border: 1px solid #3a4a57;
+            }
+            dialog::backdrop {
+                background: #05090dbb;
+            }
+            .edithead {
+                background: #101820;
+                color: #f2f6fa;
+            }
+            .editcheck {
+                color: #b5c1cb;
+            }
+            .editactions {
+                border-top-color: #34414d;
+            }
+            input:focus,
+            select:focus,
+            button:focus-visible {
+                outline: 2px solid #4ba7f5;
+                outline-offset: 1px;
+            }
+            @media (max-width: 900px) {
+                .foot {
+                    width: 100%;
+                }
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <strong>Waypoint Workshop</strong><span>· WPML KMZ planner</span
+            ><select id="droneSelect" class="drone-select" aria-label="Select drone">
+                <option value="mavic4pro" selected>DJI Mavic 4 Pro</option>
+                <option value="air3s">DJI Air 3S</option>
+            </select>
+        </header>
+        <div class="toolbar">
+            <input
+                id="search"
+                style="min-width: 250px; flex: 1"
+                placeholder="Search a place or enter coordinates"
+            /><button id="locate">Go</button
+            ><button
+                id="saveStartupView"
+                title="Save the current map center and zoom as the opening view"
+            >
+                Set startup view</button
+            ><button id="undo">Undo</button><button id="redo">Redo</button
+            ><button id="reset">Reset</button><button id="open">Import KML/KMZ</button
+            ><input id="file" type="file" accept=".kml,.kmz,.zip" hidden /><span
+                class="spacer"
+            ></span
+            ><button id="printReport">Mission Summary PDF</button
+            ><button id="export" class="primary">Download KMZ</button>
+        </div>
+        <main class="layout">
+            <section class="mapbox" id="map">
+                <div class="tiles" id="tiles"></div>
+                <svg class="route" id="route"></svg>
+                <div class="maptools">
+                    <button data-mode="polygon">◇ Polygon</button
+                    ><button data-mode="rectangle">▭ Rectangle</button
+                    ><button data-mode="poi">◎ POI</button
+                    ><button data-mode="waypoint" class="active">⌖ Waypoint</button
+                    ><button data-mode="select" class="modehelp">Select</button
+                    ><select id="maptype" aria-label="Map layer">
+                        <option value="satellite">Satellite</option>
+                        <option value="map">Map</option>
+                        <option value="sectional">FAA Sectional</option>
+                    </select>
+                </div>
+                <div class="hint" id="hint">
+                    Click the map to add waypoints · drag to pan · wheel to zoom
+                </div>
+                <div class="maperror" id="maperror">
+                    Map imagery could not be loaded. Check your internet connection; waypoint
+                    editing still works.
+                </div>
+                <div class="attribution" id="attribution">Imagery © Esri and its providers</div>
+                <dialog id="wpEditor">
+                    <div class="edithead" id="wpTitle">Edit waypoint</div>
+                    <div class="editbody">
+                        <div class="field">
+                            <label>Latitude</label
+                            ><input id="wpLat" type="number" step="0.0000001" />
+                        </div>
+                        <div class="field">
+                            <label>Longitude</label
+                            ><input id="wpLon" type="number" step="0.0000001" />
+                        </div>
+                        <label class="editcheck"
+                            ><input id="wpDefaults" type="checkbox" /> Use mission-wide altitude,
+                            speed and gimbal</label
+                        >
+                        <div class="field">
+                            <label>Altitude</label><input id="wpAlt" type="number" step="0.1" />
+                        </div>
+                        <div class="field">
+                            <label>Speed</label><input id="wpSpeed" type="number" step="0.1" />
+                        </div>
+                        <div class="field">
+                            <label>Gimbal pitch (°)</label
+                            ><input id="wpGimbal" type="number" min="-90" max="30" />
+                        </div>
+                        <div class="field">
+                            <label>Camera action</label
+                            ><select id="wpAction">
+                                <option value="default">Use mission default</option>
+                                <option value="none">No action</option>
+                                <option value="takePhoto">Take photo</option>
+                                <option value="startRecord">Start recording</option>
+                                <option value="stopRecord">Stop recording</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>Heading</label
+                            ><select id="wpHeadingMode">
+                                <option value="route">Follow route</option>
+                                <option value="poi">Face POI</option>
+                                <option value="fixed">Fixed angle</option>
+                            </select>
+                        </div>
+                        <div class="field">
+                            <label>Fixed heading (°)</label
+                            ><input id="wpHeading" type="number" min="-180" max="180" step="1" />
+                        </div>
+                    </div>
+                    <div class="editactions">
+                        <button id="wpDelete" style="color: #a42b22">Delete waypoint</button>
+                        <div>
+                            <button id="wpCancel">Cancel</button>
+                            <button id="wpSave" class="primary">Save</button>
+                        </div>
+                    </div>
+                </dialog>
+            </section>
+            <aside class="panel">
+                <h2>Mission settings</h2>
+                <div class="settings">
+                    <div class="field full">
+                        <label>Mission name</label><input id="name" value="New waypoint mission" />
+                    </div>
+                    <div id="missionLimitBanner" class="field full mission-limit"></div>
+                    <div class="field">
+                        <label>Units</label
+                        ><select id="units">
+                            <option value="metric">Metric (m)</option>
+                            <option value="imperial" selected>Imperial (ft)</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Altitude (ft)</label
+                        ><input id="alt" type="number" step="0.1" value="200" />
+                    </div>
+                    <div class="field">
+                        <label>Speed (ft/s)</label
+                        ><input id="speed" type="number" step="0.1" value="7" />
+                    </div>
+                    <div class="field">
+                        <label>Gimbal pitch (°)</label
+                        ><input id="gimbal" type="number" step="1" min="-90" max="30" value="-90" />
+                    </div>
+                    <div class="field">
+                        <label>Camera activation</label
+                        ><select id="cameraMode">
+                            <option value="waypoint">Waypoint action</option>
+                            <option value="camera" selected>Camera interval</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Waypoint camera action</label
+                        ><select id="action">
+                            <option value="none">No action</option>
+                            <option value="takePhoto">Take photo</option>
+                            <option value="startRecord">Start recording</option>
+                            <option value="stopRecord">Stop recording</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Finish action</label
+                        ><select id="finish">
+                            <option value="noAction">Stop at last waypoint</option>
+                            <option value="goHome">Return to home</option>
+                            <option value="autoLand">Land</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Loss of Signal</label
+                        ><select id="lossAction">
+                            <option value="returnHome" selected>Return to home</option>
+                            <option value="continue">Continue mission</option>
+                            <option value="hover">Hover</option>
+                            <option value="land">Land</option>
+                        </select>
+                    </div>
+                    <div class="field">
+                        <label>Height reference</label
+                        ><select id="heightmode">
+                            <option value="relativeToStartPoint">Relative to takeoff</option>
+                            <option value="WGS84">WGS84</option>
+                        </select>
+                    </div>
+                    <details open>
+                        <summary>Coverage and POI</summary>
+                        <div class="detailbody">
+                            <div class="field">
+                                <label>Path spacing</label
+                                ><input id="spacing" type="number" value="102.81" step="0.1" />
+                            </div>
+                            <div class="field">
+                                <label>Spacing units</label
+                                ><select id="spacingunit">
+                                    <option value="m">m</option>
+                                    <option value="ft" selected>ft</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>Line direction</label
+                                ><select id="direction">
+                                    <option value="0">East–West</option>
+                                    <option value="45">45°</option>
+                                    <option value="90">North–South</option>
+                                    <option value="135">135°</option>
+                                </select>
+                            </div>
+                            <div class="field full">
+                                <label
+                                    style="
+                                        display: flex;
+                                        align-items: center;
+                                        gap: 8px;
+                                        cursor: pointer;
+                                    "
+                                    ><input
+                                        id="crossPaths"
+                                        type="checkbox"
+                                        style="width: auto; margin: 0"
+                                    />
+                                    Add a perpendicular cross pass</label
+                                >
+                            </div>
+                            <div class="field">
+                                <label>Forward overlap (%)</label
+                                ><input id="overlap" type="number" min="25" max="95" value="91.4" />
+                            </div>
+                            <div class="field">
+                                <label>Side overlap (%)</label
+                                ><input
+                                    id="sideOverlap"
+                                    type="number"
+                                    min="25"
+                                    max="95"
+                                    value="80"
+                                />
+                            </div>
+                            <div
+                                class="field full overlap-warning"
+                                id="overlapWarning"
+                                hidden
+                            ></div>
+                            <div class="field">
+                                <label>Photo resolution</label
+                                ><select id="resolution">
+                                    <option value="25">25 MP</option>
+                                    <option value="100">100 MP</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>Shutter speed (1/s)</label
+                                ><input
+                                    id="shutterSpeed"
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    value="200"
+                                />
+                            </div>
+                            <div class="field">
+                                <label id="speedLimitLabel">Blur speed limit (ft/s)</label
+                                ><input id="speedLimit" type="number" value="8.37" readonly />
+                            </div>
+                            <div class="field" id="intervalField">
+                                <label>Camera shot interval (s)</label
+                                ><input id="interval" type="number" min="2" step="0.1" value="2" />
+                            </div>
+                            <div class="field">
+                                <label>Reverse path</label
+                                ><select id="reverse">
+                                    <option value="no">Off</option>
+                                    <option value="yes">On</option>
+                                </select>
+                            </div>
+                            <div class="field">
+                                <label>POI orbit waypoints</label
+                                ><input id="poiCount" type="number" min="8" max="120" value="40" />
+                            </div>
+                            <button id="generate" class="primary">Generate coverage route</button
+                            ><button id="generatePoi" class="primary">Generate POI orbit</button>
+                        </div>
+                    </details>
+                    <details id="splitDetails">
+                        <summary>Mission size and split</summary>
+                        <div class="detailbody">
+                            <div class="field full">
+                                <label>Split rule</label
+                                ><select id="splitRule">
+                                    <option value="both" selected>Both limits (recommended)</option>
+                                    <option value="waypoints">Waypoint count</option>
+                                    <option value="time">Estimated route time</option>
+                                </select>
+                            </div>
+                            <div class="field split-limit">
+                                <label>Maximum waypoints per file</label
+                                ><input
+                                    id="maxSegmentPoints"
+                                    type="number"
+                                    min="2"
+                                    max="100"
+                                    step="1"
+                                    value="100"
+                                />
+                            </div>
+                            <div class="field split-limit">
+                                <label>Maximum route time (minutes)</label
+                                ><input
+                                    id="maxSegmentMinutes"
+                                    type="number"
+                                    min="1"
+                                    step="1"
+                                    value="20"
+                                />
+                            </div>
+                            <div class="field full split-note">
+                                Every KMZ is limited to 100 waypoints. Route time excludes the
+                                return flight.
+                            </div>
+                            <div class="field full split-preview" id="splitPreview">
+                                Add at least two waypoints to preview mission segments.
+                            </div>
+                            <button
+                                id="downloadSegments"
+                                class="primary"
+                                style="grid-column: 1/-1"
+                                disabled
+                            >
+                                Download split KMZ batch
+                            </button>
+                        </div>
+                    </details>
+                    <details>
+                        <summary>Save current settings as preset</summary>
+                        <div class="detailbody">
+                            <div class="field">
+                                <label>Preset name</label
+                                ><input id="presetname" placeholder="e.g. 70m mapping slow" />
+                            </div>
+                            <button id="savepreset">Save preset</button>
+                            <div class="field full">
+                                <label>Saved presets</label
+                                ><select id="presets"></select>
+                            </div>
+                            <button id="loadpreset">Load preset</button>
+                        </div>
+                    </details>
+                </div>
+                <h2 class="waypoints-head">
+                    Waypoints <span id="count"></span
+                    ><button id="expandWaypoints" type="button">Expand list</button>
+                </h2>
+                <div class="list" id="list"></div>
+                <div class="status" id="status">
+                    Choose a map tool, add waypoints, or draw an area.
+                </div>
+            </aside>
+        </main>
+        <div class="foot">
+            Map tiles require an internet connection. Review the mission in DJI Fly before flight;
+            this planner does not check airspace, terrain, obstacles, or aircraft limits. All
+            responsibility for the flight rests with the Pilot in Command.
+        </div>
+
+<script>
+    const $ = (s) => document.querySelector(s),
+        map = $("#map"),
+        tiles = $("#tiles"),
+        route = $("#route"),
+        list = $("#list");
+
+    function readStartupMapView() {
+        try {
+            const v = JSON.parse(localStorage.getItem("waypointStartupView") || "null");
+            if (
+                v &&
+                Number.isFinite(v.lat) &&
+                Number.isFinite(v.lon) &&
+                Number.isFinite(v.zoom) &&
+                Math.abs(v.lat) <= 90 &&
+                Math.abs(v.lon) <= 180
+            )
+                return { lat: v.lat, lon: v.lon, zoom: Math.max(2, Math.min(19, v.zoom)) };
+        } catch {}
+        return { lat: 41.3098, lon: -96.1287, zoom: 16 };
+    }
+    const initialMapView = readStartupMapView();
+    let pts = [],
+        selected = -1,
+        center = { lat: initialMapView.lat, lon: initialMapView.lon },
+        zoom = initialMapView.zoom,
+        drag = null,
+        resizeDrag = null,
+        template = null,
+        areas = [],
+        areaKinds = [],
+        pois = [],
+        mode = "waypoint",
+        draw = [],
+        undoStack = [],
+        redoStack = [],
+        baseMap = "satellite";
+
+    function saveState() {
+        undoStack.push(JSON.stringify({ pts, areas, areaKinds, pois, selected }));
+        if (undoStack.length > 100) undoStack.shift();
+        redoStack = [];
+        updateHistory();
+    }
+
+    function restoreState(s) {
+        const q = JSON.parse(s);
+        pts = q.pts;
+        areas = q.areas || [];
+        areaKinds = q.areaKinds || [];
+        pois = q.pois || [];
+        selected = q.selected;
+        render();
+    }
+
+    function updateHistory() {
+        $("#undo").disabled = !undoStack.length;
+        $("#redo").disabled = !redoStack.length;
+    }
+
+    function undo() {
+        if (!undoStack.length) return;
+        redoStack.push(JSON.stringify({ pts, areas, areaKinds, pois, selected }));
+        restoreState(undoStack.pop());
+        updateHistory();
+    }
+
+    function redo() {
+        if (!redoStack.length) return;
+        undoStack.push(JSON.stringify({ pts, areas, areaKinds, pois, selected }));
+        restoreState(redoStack.pop());
+        updateHistory();
+    }
+
+    function project(lat, lon, z = zoom) {
+        const n = 2 ** z,
+            x = ((lon + 180) / 360) * n,
+            y = ((1 - Math.asinh(Math.tan((lat * Math.PI) / 180)) / Math.PI) / 2) * n;
+        return { x: x * 256, y: y * 256 };
+    }
+
+    function unproject(x, y, z = zoom) {
+        const n = 2 ** z,
+            lon = (x / 256 / n) * 360 - 180,
+            lat = (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 256 / n))) * 180) / Math.PI;
+        return { lat, lon };
+    }
+    
+    function worldCenter() {
+        return project(center.lat, center.lon);
+    }
+
+    function renderMap(autoRetry = false) {
+        const w = map.clientWidth,
+            h = map.clientHeight;
+        if (w < 1 || h < 1) return;
+        if (!autoRetry) map.dataset.tileRetry = "0";
+        const c = worldCenter(),
+            left = c.x - w / 2,
+            top = c.y - h / 2,
+            tx = Math.floor(left / 256),
+            ty = Math.floor(top / 256),
+            nx = Math.ceil(w / 256) + 2,
+            ny = Math.ceil(h / 256) + 2;
+        tiles.innerHTML = "";
+        let failed = 0,
+            loaded = 0,
+            totalTiles = 0,
+            seq = Date.now() + Math.random();
+        map.dataset.tilesSeq = seq;
+        $("#maperror").style.display = "none";
+        for (let iy = ty; iy < ty + ny; iy++)
+            for (let ix = tx; ix < tx + nx; ix++) {
+                const im = document.createElement("img");
+                im.className = "tile";
+                im.draggable = false;
+                im.style.left = ix * 256 - left + "px";
+                im.style.top = iy * 256 - top + "px";
+                const n = 2 ** zoom;
+                let xx = ((ix % n) + n) % n;
+                if (iy >= 0 && iy < n) {
+                    totalTiles++;
+                    im.onload = () => {
+                        if (map.dataset.tilesSeq == seq) {
+                            loaded++;
+                            $("#maperror").style.display = "none";
+                        }
+                    };
+                    im.onerror = () => {
+                        failed++;
+                        if (failed > 2 && map.dataset.tilesSeq == seq)
+                            $("#maperror").style.display = "block";
+                    };
+                    im.src =
+                        baseMap === "satellite"
+                            ? `https://services.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${zoom}/${iy}/${xx}`
+                            : baseMap === "map"
+                              ? `https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${zoom}/${iy}/${xx}`
+                              : `https://tiles.arcgis.com/tiles/ssFJjBXIUyZDrSYZ/arcgis/rest/services/VFR_Sectional/MapServer/tile/${zoom}/${iy}/${xx}`;
+                }
+                tiles.append(im);
+            }
+        setTimeout(() => {
+            if (
+                map.dataset.tilesSeq == seq &&
+                loaded < totalTiles * 0.5 &&
+                map.dataset.tileRetry !== "1"
+            ) {
+                map.dataset.tileRetry = "1";
+                renderMap(true);
+            }
+        }, 1800);
+        renderPoints();
+    }
+
+    function screen(p) {
+        const c = worldCenter(),
+            r = map.getBoundingClientRect(),
+            q = project(p.lat, p.lon);
+        return { x: q.x - c.x + r.width / 2, y: q.y - c.y + r.height / 2 };
+    }
+
+    function renderPoints() {
+        map.querySelectorAll(".point,.poi,.area-handle,.poi-radius").forEach((b) =>
+            b.remove(),
+        );
+        route.setAttribute("viewBox", `0 0 ${map.clientWidth} ${map.clientHeight}`);
+        route.innerHTML = "";
+        for (const a of [...areas, ...(draw.length > 1 ? [draw] : [])]) {
+            const ps = a.map(screen), // NOTE:: SVG is scalable vector graphics, the site is using an API to construct the displayed elements on page.
+                shape = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+            shape.setAttribute("points", ps.map((p) => `${p.x},${p.y}`).join(" "));
+            shape.setAttribute("fill", "#1679c533");
+            shape.setAttribute("stroke", "#1679c5");
+            shape.setAttribute("stroke-width", "2");
+            route.append(shape);
+        }
+        for (const p of pois) {
+            const c = screen(p),
+                radius = Number(p.radius) || 50,
+                latDelta = radius / 110574,
+                lonDelta =
+                    radius / (111320 * Math.max(0.05, Math.cos((p.lat * Math.PI) / 180))),
+                edge = screen({ lat: p.lat, lon: p.lon + lonDelta }),
+                circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+            circle.setAttribute("cx", c.x);
+            circle.setAttribute("cy", c.y);
+            circle.setAttribute("r", Math.max(2, Math.abs(edge.x - c.x)));
+            circle.setAttribute("fill", "#075dff12");
+            circle.setAttribute("stroke", "#176ee8");
+            circle.setAttribute("stroke-width", "2");
+            route.append(circle);
+        }
+
+        const coords = pts.map(screen);
+        if (coords.length > 1) {
+            const poly = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+            poly.setAttribute("points", coords.map((p) => `${p.x},${p.y}`).join(" "));
+            poly.setAttribute("fill", "none");
+            poly.setAttribute("stroke", "#e65c35");
+            poly.setAttribute("stroke-width", "3");
+            poly.setAttribute("stroke-linejoin", "round");
+            route.append(poly);
+        }
+
+        if (coords.length > 1) {
+            const stride = Math.max(1, Math.ceil((coords.length - 1) / 16));
+            for (let ai = 0; ai < coords.length - 1; ai += stride) {
+                const a = coords[ai],
+                    z = coords[ai + 1],
+                    mx = (a.x + z.x) / 2,
+                    my = (a.y + z.y) / 2,
+                    angle = (Math.atan2(z.y - a.y, z.x - a.x) * 180) / Math.PI,
+                    arrow = document.createElementNS("http://www.w3.org/2000/svg", "path");
+                arrow.setAttribute("d", "M -6 -5 L 6 0 L -6 5 L -2 0 Z");
+                arrow.setAttribute("transform", `translate(${mx},${my}) rotate(${angle})`);
+                arrow.setAttribute("fill", "#f4f8fb");
+                arrow.setAttribute("stroke", "#e65c35");
+                arrow.setAttribute("stroke-width", "1.5");
+                arrow.setAttribute("stroke-linejoin", "round");
+                route.append(arrow);
+            }
+        }
+        for (let i = 0; i < pts.length; i++) {
+            const p = coords[i],
+                b = document.createElement("button"),
+                target = pts[i].poiCenter;
+            let hd = 0;
+            if (pts[i].headingMode === "fixed") hd = Number(pts[i].headingDeg) || 0;
+            else if (pts[i].headingMode !== "route" && target)
+                hd =
+                    (Math.atan2(target.lon - pts[i].lon, target.lat - pts[i].lat) * 180) /
+                    Math.PI;
+            else if (i < pts.length - 1)
+                hd =
+                    (Math.atan2(pts[i + 1].lon - pts[i].lon, pts[i + 1].lat - pts[i].lat) *
+                        180) /
+                    Math.PI;
+            else if (i > 0)
+                hd =
+                    (Math.atan2(pts[i].lon - pts[i - 1].lon, pts[i].lat - pts[i - 1].lat) *
+                        180) /
+                    Math.PI;
+            b.className = "point" + (i === selected ? " sel" : "");
+            const turn = hd - 180,
+                face = i === selected ? "#176d66" : "#218b80";
+            b.innerHTML = `<svg viewBox="0 0 40 48" aria-hidden="true"><path d="M20 47C17 43 1 28 1 19 1 8.5 9.5 0 20 0s19 8.5 19 19c0 9-16 24-19 28Z" fill="${face}"/><circle cx="20" cy="19" r="14.5" fill="#07514b"/><text x="20" y="25" text-anchor="middle" font-size="19" font-weight="700" fill="#d7fff8" transform="rotate(${180 - hd} 20 19)">${i + 1}</text></svg>`;
+            b.style.setProperty("--heading", turn + "deg");
+            b.style.left = p.x + "px";
+            b.style.top = p.y + "px";
+            b.onclick = (e) => {
+                e.stopPropagation();
+                openWaypointEditor(i);
+            };
+            map.append(b);
+        }
+        for (let pi = 0; pi < pois.length; pi++) {
+            const p = pois[pi],
+                q = screen(p),
+                r = Number(p.radius) || 50,
+                dy = r / 110574,
+                dx = r / (111320 * Math.max(0.05, Math.cos((p.lat * Math.PI) / 180))),
+                handles = [
+                    { lat: p.lat + dy, lon: p.lon },
+                    { lat: p.lat, lon: p.lon + dx },
+                    { lat: p.lat - dy, lon: p.lon },
+                    { lat: p.lat, lon: p.lon - dx },
+                ];
+            for (let hi = 0; hi < handles.length; hi++) {
+                const hp = screen(handles[hi]),
+                    h = document.createElement("button");
+                h.className = "poi-radius";
+                h.title = "Drag to change circle radius";
+                h.dataset.poiRadius = pi;
+                h.style.left = hp.x + "px";
+                h.style.top = hp.y + "px";
+                map.append(h);
+            }
+            const b = document.createElement("button");
+            b.className = "poi";
+            b.textContent = "◎";
+            b.title = "Drag to move point of interest";
+            b.dataset.poi = pi;
+            b.style.left = q.x + "px";
+            b.style.top = q.y + "px";
+            map.append(b);
+        }
+        areas.forEach((a, ai) => {
+            const type = areaKinds[ai];
+            if (
+                (type === "rectangle" && a.length !== 4) ||
+                (type !== "rectangle" && type !== "polygon")
+            )
+                return;
+            const positions = a.map(screen),
+                mid = (p, q) => ({ x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }),
+                hs = [
+                    ...positions.map((p, i) => ({
+                        p,
+                        kind: type === "rectangle" ? "corner" : "polygon-corner",
+                        i,
+                    })),
+                    ...Array.from({ length: a.length }, (_, i) => ({
+                        p: mid(positions[i], positions[(i + 1) % a.length]),
+                        kind: type === "rectangle" ? "edge" : "polygon-edge",
+                        i,
+                    })),
+                ];
+            for (const h of hs) {
+                const b = document.createElement("button");
+                b.className =
+                    "area-handle" +
+                    (h.kind === "edge" || h.kind === "polygon-edge" ? " mid" : "");
+                b.title =
+                    h.kind === "corner" || h.kind === "polygon-corner"
+                        ? "Drag vertex"
+                        : "Drag edge midpoint";
+                b.dataset.area = ai;
+                b.dataset.handle = h.i;
+                b.dataset.kind = h.kind;
+                b.style.left = h.p.x + "px";
+                b.style.top = h.p.y + "px";
+                map.append(b);
+            }
+        });
+        renderList();
+    }
+
+    function renderList() {
+        list.innerHTML = "";
+        pts.forEach((p, i) => {
+            const r = document.createElement("div");
+            r.className = "row" + (i === selected ? " active" : "");
+            r.innerHTML = `<b>${i + 1}</b><input aria-label="Latitude" value="${p.lat.toFixed(7)}"><input aria-label="Longitude" value="${p.lon.toFixed(7)}"><button title="Delete">×</button>`;
+            r.children[1].onchange = (e) => {
+                saveState();
+                p.lat = Number(e.target.value);
+                renderMap();
+                updateMissionSplitStatus();
+            };
+            r.children[2].onchange = (e) => {
+                saveState();
+                p.lon = Number(e.target.value);
+                renderMap();
+                updateMissionSplitStatus();
+            };
+            r.children[3].onclick = () => {
+                saveState();
+                pts.splice(i, 1);
+                selected = Math.min(selected, pts.length - 1);
+                render();
+            };
+            r.onclick = (e) => {
+                if (e.target.tagName !== "INPUT" && e.target.tagName !== "BUTTON") {
+                    selected = i;
+                    render();
+                }
+            };
+            list.append(r);
+        });
+        $("#count").textContent = `(${pts.length})`;
+    }
+
+    function openWaypointEditor(i) {
+        selected = i;
+        renderPoints();
+        const p = pts[i],
+            factor = $("#units").value === "imperial" ? 0.3048 : 1,
+            unit = $("#units").value === "imperial" ? 1 / 0.3048 : 1;
+        $("#wpTitle").textContent = `Edit waypoint ${i + 1}`;
+        $("#wpLat").value = p.lat;
+        $("#wpLon").value = p.lon;
+        $("#wpDefaults").checked =
+            p.altitudeM == null && p.speedMps == null && p.gimbal == null;
+        $("#wpAlt").value = p.altitudeM == null ? $("#alt").value : p.altitudeM * unit;
+        $("#wpSpeed").value = p.speedMps == null ? $("#speed").value : p.speedMps * unit;
+        $("#wpGimbal").value = p.gimbal == null ? $("#gimbal").value : p.gimbal;
+        $("#wpAction").value = p.action == null ? "default" : p.action;
+        $("#wpHeadingMode").value = p.headingMode || (p.poiCenter ? "poi" : "route");
+        $('#wpHeadingMode option[value="poi"]').disabled = !p.poiCenter;
+        $("#wpHeading").value = p.headingDeg == null ? 0 : p.headingDeg;
+        $("#wpAlt").disabled =
+            $("#wpSpeed").disabled =
+            $("#wpGimbal").disabled =
+                $("#wpDefaults").checked;
+        $("#wpHeading").disabled = $("#wpHeadingMode").value !== "fixed";
+        $("#wpEditor").showModal();
+    }
+    $("#wpDefaults").onchange = () => {
+        $("#wpAlt").disabled =
+            $("#wpSpeed").disabled =
+            $("#wpGimbal").disabled =
+                $("#wpDefaults").checked;
+    };
+    $("#wpHeadingMode").onchange = () => {
+        $("#wpHeading").disabled = $("#wpHeadingMode").value !== "fixed";
+    };
+    $("#wpCancel").onclick = () => $("#wpEditor").close();
+    $("#wpSave").onclick = () => {
+        const i = selected,
+            p = pts[i],
+            factor = $("#units").value === "imperial" ? 0.3048 : 1,
+            lat = Number($("#wpLat").value),
+            lon = Number($("#wpLon").value);
+        if (
+            !Number.isFinite(lat) ||
+            !Number.isFinite(lon) ||
+            Math.abs(lat) > 90 ||
+            Math.abs(lon) > 180
+        )
+            return alert("Enter valid latitude and longitude values.");
+        if (
+            !$("#wpDefaults").checked &&
+            (!Number.isFinite(Number($("#wpAlt").value)) ||
+                !Number.isFinite(Number($("#wpSpeed").value)) ||
+                Number($("#wpSpeed").value) <= 0 ||
+                !Number.isFinite(Number($("#wpGimbal").value)))
+        )
+            return alert("Enter valid altitude, speed, and gimbal values.");
+        if (
+            $("#wpHeadingMode").value === "fixed" &&
+            !Number.isFinite(Number($("#wpHeading").value))
+        )
+            return alert("Enter a valid heading angle.");
+        saveState();
+        p.lat = lat;
+        p.lon = lon;
+        if ($("#wpDefaults").checked) {
+            delete p.altitudeM;
+            delete p.speedMps;
+            delete p.gimbal;
+        } else {
+            p.altitudeM = Number($("#wpAlt").value) * factor;
+            p.speedMps = Number($("#wpSpeed").value) * factor;
+            p.gimbal = Number($("#wpGimbal").value);
+        }
+        p.action = $("#wpAction").value === "default" ? undefined : $("#wpAction").value;
+        p.headingMode = $("#wpHeadingMode").value;
+        p.headingDeg =
+            p.headingMode === "fixed" ? Number($("#wpHeading").value) : undefined;
+        $("#wpEditor").close();
+        render();
+    };
+    $("#wpDelete").onclick = () => {
+        if (selected < 0) return;
+        saveState();
+        pts.splice(selected, 1);
+        selected = Math.min(selected, pts.length - 1);
+        $("#wpEditor").close();
+        render();
+    };
+    
+    function render() {
+        map.querySelectorAll(".point").forEach((b) => b.remove());
+        renderPoints();
+        $("#status").textContent = pts.length
+            ? `${pts.length} waypoint${pts.length === 1 ? "" : "s"} · click map to add more`
+            : "Start a mission by clicking the map or opening a KMZ.";
+        updateOverlapWarning();
+        updateMissionSplitStatus();
+    }
+    let didPan = false;
+
+    function mapPoint(e) {
+        const r = map.getBoundingClientRect(),
+            c = worldCenter();
+        return unproject(
+            c.x + e.clientX - r.left - r.width / 2,
+            c.y + e.clientY - r.top - r.height / 2,
+        );
+    }
+
+    function setMode(m) {
+        mode = m;
+        draw = [];
+        document
+            .querySelectorAll(".maptools [data-mode]")
+            .forEach((b) => b.classList.toggle("active", b.dataset.mode === m));
+        $("#hint").textContent =
+            m === "polygon"
+                ? "Click corners; double-click to close the area"
+                : m === "rectangle"
+                  ? "Click two opposite corners to draw a rectangle"
+                  : m === "poi"
+                    ? "Click to place a POI; drag a blue circle handle to set its radius"
+                    : m === "select"
+                      ? "Drag waypoint, polygon, rectangle, or POI handles to edit"
+                      : "Click the map to add waypoints · drag to pan · wheel to zoom";
+    }
+
+    function finishArea() {
+        if (draw.length >= 3) {
+            saveState();
+            areas.push(draw.slice());
+            areaKinds.push("polygon");
+        }
+        draw = [];
+        render();
+    }
+    map.addEventListener("click", (e) => {
+        if (didPan) {
+            didPan = false;
+            return;
+        }
+        if (e.target.closest(".point,.poi,.poi-radius,.maptools,.area-handle")) return;
+        const q = mapPoint(e);
+        if (mode === "select") return;
+        if (mode === "poi") {
+            saveState();
+            pois.push({ ...q, radius: 50 });
+            render();
+            return;
+        }
+        if (mode === "rectangle") {
+            if (!draw.length) {
+                draw = [q];
+                $("#hint").textContent = "Click the opposite corner";
+            } else {
+                const a = draw[0];
+                saveState();
+                areas.push([a, { lat: a.lat, lon: q.lon }, q, { lat: q.lat, lon: a.lon }]);
+                areaKinds.push("rectangle");
+                draw = [];
+                $("#hint").textContent = "Drag a blue corner or edge handle to reshape";
+                render();
+            }
+            return;
+        }
+        if (mode === "polygon") {
+            if (e.detail === 2) {
+                finishArea();
+                return;
+            }
+            draw.push(q);
+            renderPoints();
+            return;
+        }
+        saveState();
+        pts.push(q);
+        selected = pts.length - 1;
+        render();
+    });
+    tiles.addEventListener("pointerdown", (e) => {
+        drag = { x: e.clientX, y: e.clientY, c: { ...center } };
+        didPan = false;
+        tiles.setPointerCapture(e.pointerId);
+        tiles.classList.add("drag");
+    });
+    tiles.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        if (Math.abs(e.clientX - drag.x) + Math.abs(e.clientY - drag.y) > 5) didPan = true;
+        const c = project(drag.c.lat, drag.c.lon);
+        center = unproject(c.x - (e.clientX - drag.x), c.y - (e.clientY - drag.y));
+        renderMap();
+    });
+    tiles.addEventListener("pointerup", () => {
+        drag = null;
+        tiles.classList.remove("drag");
+    });
+    map.addEventListener(
+        "wheel",
+        (e) => {
+            e.preventDefault();
+            zoom =
+                baseMap === "sectional"
+                    ? Math.max(8, Math.min(12, zoom + (e.deltaY < 0 ? 1 : -1)))
+                    : Math.max(2, Math.min(19, zoom + (e.deltaY < 0 ? 1 : -1)));
+            renderMap();
+        },
+        { passive: false },
+    );
+    window.addEventListener("resize", renderMap);
+    document
+        .querySelectorAll(".maptools [data-mode]")
+        .forEach((b) => (b.onclick = () => setMode(b.dataset.mode)));
+    $("#maptype").onchange = () => {
+        baseMap = $("#maptype").value;
+        if (baseMap === "sectional") zoom = Math.max(8, Math.min(12, zoom));
+        $("#attribution").textContent =
+            baseMap === "sectional"
+                ? "FAA VFR Sectional © FAA Aeronautical Information Services · check chart effective date"
+                : "Map imagery and basemap © Esri and its providers";
+        renderMap();
+    };
+    map.addEventListener("pointerdown", (e) => {
+        const p = e.target.closest(".poi"),
+            r = e.target.closest(".poi-radius"),
+            h = e.target.closest(".area-handle");
+        if (!p && !r && !h) return;
+        e.preventDefault();
+        e.stopPropagation();
+        saveState();
+        resizeDrag = p
+            ? { kind: "poi", poi: Number(p.dataset.poi) }
+            : r
+              ? { kind: "poi-radius", poi: Number(r.dataset.poiRadius) }
+              : {
+                    area: Number(h.dataset.area),
+                    handle: Number(h.dataset.handle),
+                    kind: h.dataset.kind,
+                };
+        didPan = true;
+    });
+    document.addEventListener("pointermove", (e) => {
+        if (!resizeDrag) return;
+        const q = mapPoint(e),
+            { area: ai, handle: i, kind } = resizeDrag;
+        if (kind === "poi") {
+            const p = pois[resizeDrag.poi];
+            pois[resizeDrag.poi] = { ...p, lat: q.lat, lon: q.lon };
+            renderPoints();
+            return;
+        }
+        if (kind === "poi-radius") {
+            const p = pois[resizeDrag.poi],
+                dy = (q.lat - p.lat) * 110574,
+                dx = (q.lon - p.lon) * 111320 * Math.cos((p.lat * Math.PI) / 180);
+            p.radius = Math.max(1, Math.hypot(dx, dy));
+            renderPoints();
+            return;
+        }
+        const a = areas[ai];
+        if (!a) return;
+        if (kind === "polygon-corner") {
+            a[i] = q;
+        } else if (kind === "polygon-edge") {
+            a.splice(i + 1, 0, q);
+            resizeDrag.handle = i + 1;
+            resizeDrag.kind = "polygon-corner";
+        } else if (kind === "corner") {
+            a[i] = q;
+            if (i === 0) {
+                a[1].lat = q.lat;
+                a[3].lon = q.lon;
+            } else if (i === 1) {
+                a[0].lat = q.lat;
+                a[2].lon = q.lon;
+            } else if (i === 2) {
+                a[1].lon = q.lon;
+                a[3].lat = q.lat;
+            } else {
+                a[0].lon = q.lon;
+                a[2].lat = q.lat;
+            }
+        } else if (i === 0) {
+            a[0].lat = q.lat;
+            a[1].lat = q.lat;
+        } else if (i === 1) {
+            a[1].lon = q.lon;
+            a[2].lon = q.lon;
+        } else if (i === 2) {
+            a[2].lat = q.lat;
+            a[3].lat = q.lat;
+        } else {
+            a[3].lon = q.lon;
+            a[0].lon = q.lon;
+        }
+        renderPoints();
+    });
+    document.addEventListener("pointerup", () => {
+        resizeDrag = null;
+        if (didPan) setTimeout(() => (didPan = false), 0);
+    });
+    $("#open").onclick = () => $("#file").click();
+    $("#file").onchange = async (e) => {
+        if (!e.target.files[0]) return;
+        try {
+            saveState();
+            const f = e.target.files[0];
+            if (/\.kml$/i.test(f.name)) {
+                parseMission(await f.text());
+            } else {
+                const z = await readZip(await f.arrayBuffer());
+                template = z["wpmz/template.kml"] || null;
+                const xml = z["wpmz/waylines.wpml"] || z["waylines.wpml"];
+                if (!xml) throw Error("No wpmz/waylines.wpml found");
+                parseMission(xml);
+            }
+            $("#name").value = f.name.replace(/\.(kmz|kml)$/i, "");
+            $("#status").textContent = `Loaded ${pts.length} waypoints from ${f.name}`;
+            fitRoute();
+            render();
+        } catch (err) {
+            alert("Could not open this route: " + err.message);
+        }
+    };
+
+    function parseMission(text) {
+        const doc = new DOMParser().parseFromString(text, "application/xml");
+        if (doc.querySelector("parsererror")) throw Error("Mission XML is not valid");
+        const wp = doc.getElementsByTagNameNS("*", "Placemark");
+        pts = [];
+        for (const m of wp) {
+            const c = m
+                .getElementsByTagNameNS("*", "coordinates")[0]
+                ?.textContent.trim()
+                .split(/[\s,]+/)
+                .map(Number);
+            if (c?.length >= 2) pts.push({ lon: c[0], lat: c[1] });
+        }
+        const get = (t) => doc.getElementsByTagNameNS("*", t)[0]?.textContent;
+        const alt = get("executeHeight"),
+            spd = get("waypointSpeed"),
+            gm = get("gimbalPitchRotateAngle"),
+            fin = get("finishAction");
+        if (alt) $("#alt").value = Number(alt);
+        if (spd) $("#speed").value = Number(spd);
+        $("#units").value = "metric";
+        $("#alt").previousElementSibling.textContent = "Altitude (m)";
+        $("#speed").previousElementSibling.textContent = "Speed (m/s)";
+        if (gm) $("#gimbal").value = Number(gm);
+        if (fin && $('#finish option[value="' + fin + '"]')) $("#finish").value = fin;
+        const hm = get("executeHeightMode");
+        if (hm && $('#heightmode option[value="' + hm + '"]')) $("#heightmode").value = hm;
+    }
+    
+    function fitRoute() {
+        if (!pts.length) return;
+        center = {
+            lat: pts.reduce((s, p) => s + p.lat, 0) / pts.length,
+            lon: pts.reduce((s, p) => s + p.lon, 0) / pts.length,
+        };
+        zoom = baseMap === "sectional" ? 12 : 16;
+        selected = 0;
+    }
+    $("#undo").onclick = undo;
+    $("#redo").onclick = redo;
+    $("#reset").onclick = () => {
+        if (pts.length || areas.length || pois.length) saveState();
+        pts = [];
+        areas = [];
+        areaKinds = [];
+        pois = [];
+        draw = [];
+        selected = -1;
+        template = null;
+        $("#name").value = "New waypoint mission";
+        render();
+    };
+
+    function esc(s) {
+        return String(s).replace(
+            /[<>&"']/g,
+            (c) =>
+                ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[
+                    c
+                ],
+        );
+    }
+
+    function num(v) {
+        return Number(v).toFixed(6);
+    }
+
+    function generateCoverage() {
+        if (!areas.length) {
+            alert("Draw a polygon or rectangle first.");
+            return;
+        }
+        const spacing =
+            Number($("#spacing").value) * ($("#spacingunit").value === "ft" ? 0.3048 : 1);
+        if (!(spacing > 0)) {
+            alert("Enter a positive path spacing.");
+            return;
+        }
+        const poly = areas[areas.length - 1],
+            lat0 = poly.reduce((s, p) => s + p.lat, 0) / poly.length,
+            scaleX = 111320 * Math.cos((lat0 * Math.PI) / 180),
+            scaleY = 110574,
+            theta = (Number($("#direction").value) * Math.PI) / 180;
+
+        function makePass(angle) {
+            const uv = poly.map((p) => {
+                    const x = (p.lon - center.lon) * scaleX,
+                        y = (p.lat - center.lat) * scaleY;
+                    return {
+                        x: x * Math.cos(angle) + y * Math.sin(angle),
+                        y: -x * Math.sin(angle) + y * Math.cos(angle),
+                    };
+                }),
+                vmin = Math.min(...uv.map((p) => p.y)),
+                vmax = Math.max(...uv.map((p) => p.y)),
+                out = [];
+            for (let v = vmin; v <= vmax + 0.01; v += spacing) {
+                const crosses = [];
+                for (let i = 0; i < uv.length; i++) {
+                    const a = uv[i],
+                        b = uv[(i + 1) % uv.length];
+                    if ((a.y <= v && b.y > v) || (b.y <= v && a.y > v))
+                        crosses.push(a.x + ((v - a.y) * (b.x - a.x)) / (b.y - a.y));
+                }
+                crosses.sort((a, b) => a - b);
+                for (let k = 0; k + 1 < crosses.length; k += 2) {
+                    const ends = [crosses[k], crosses[k + 1]];
+                    if ((out.length / 2) % 2) ends.reverse();
+                    for (const u of ends) {
+                        const x = u * Math.cos(angle) - v * Math.sin(angle),
+                            y = u * Math.sin(angle) + v * Math.cos(angle);
+                        out.push({
+                            lat: center.lat + y / scaleY,
+                            lon: center.lon + x / scaleX,
+                        });
+                    }
+                }
+            }
+            return out;
+        }
+        let created = makePass(theta);
+        if ($("#crossPaths").checked) {
+            let second = makePass(theta + Math.PI / 2);
+            if (
+                second.length > 1 &&
+                distanceMeters(created[created.length - 1], second[second.length - 1]) <
+                    distanceMeters(created[created.length - 1], second[0])
+            )
+                second.reverse();
+            created = created.concat(second);
+        }
+        if ($("#reverse").value === "yes") created.reverse();
+        if (created.length < 2) {
+            alert("The area is too small for the chosen path spacing.");
+            return;
+        }
+        saveState();
+        pts = created;
+        selected = 0;
+        fitRoute();
+        render();
+        $("#status").textContent =
+            `Generated ${pts.length} coverage waypoints${$("#crossPaths").checked ? " across two perpendicular passes" : ""}.`;
+    }
+
+    function generatePoiMission() {
+        if (!pois.length) {
+            alert("Place a POI circle on the map first.");
+            return;
+        }
+        const poi = pois[pois.length - 1],
+            count = Math.max(
+                8,
+                Math.min(120, Math.floor(Number($("#poiCount").value) || 40)),
+            ),
+            radius = Math.max(1, Number(poi.radius) || 50),
+            latScale = 110574,
+            lonScale = 111320 * Math.max(0.05, Math.cos((poi.lat * Math.PI) / 180)),
+            created = [];
+        for (let i = 0; i < count; i++) {
+            const angle = (2 * Math.PI * i) / count;
+            created.push({
+                lat: poi.lat + (Math.cos(angle) * radius) / latScale,
+                lon: poi.lon + (Math.sin(angle) * radius) / lonScale,
+                poiCenter: { lat: poi.lat, lon: poi.lon },
+                headingMode: "poi",
+            });
+        }
+        if ($("#reverse").value === "yes") created.reverse();
+        saveState();
+        pts = created;
+        selected = 0;
+        fitRoute();
+        render();
+        $("#status").textContent = `Generated ${pts.length} POI orbit waypoints.`;
+    }
+    $("#generate").onclick = generateCoverage;
+    $("#generatePoi").onclick = generatePoiMission;
+    $("#locate").onclick = async () => {
+        const q = $("#search").value.trim();
+        if (!q) return;
+        const m = q.match(/^\s*(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)\s*$/);
+        if (m) {
+            center = { lat: Number(m[1]), lon: Number(m[2]) };
+            zoom = baseMap === "sectional" ? 12 : 16;
+            renderMap();
+            return;
+        }
+        try {
+            const u =
+                "https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&outFields=*&SingleLine=" +
+                encodeURIComponent(q);
+            const d = await (await fetch(u)).json();
+            if (!d.candidates?.length) throw Error("No matching place found");
+            center = { lat: d.candidates[0].location.y, lon: d.candidates[0].location.x };
+            zoom = baseMap === "sectional" ? 12 : 16;
+            renderMap();
+        } catch (e) {
+            alert("Could not find that place. Try entering latitude, longitude.");
+        }
+    };
+    $("#search").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") $("#locate").click();
+    });
+    $("#undo").onclick = undo;
+    $("#redo").onclick = redo;
+    $("#reset").onclick = () => {
+        if (pts.length || areas.length || pois.length) saveState();
+        pts = [];
+        areas = [];
+        areaKinds = [];
+        pois = [];
+        draw = [];
+        selected = -1;
+        template = null;
+        $("#name").value = "New waypoint mission";
+        render();
+    };
+    document.addEventListener("keydown", (e) => {
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+            e.preventDefault();
+            e.shiftKey ? redo() : undo();
+        }
+        if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "y") {
+            e.preventDefault();
+            redo();
+        }
+    });
+    $("#units").onchange = (e) => {
+        const f = e.target.value === "imperial" ? 3.28084 : 0.3048;
+        $("#alt").value = (Number($("#alt").value) * f).toFixed(2);
+        $("#speed").value = (Number($("#speed").value) * f).toFixed(2);
+        $("#alt").previousElementSibling.textContent =
+            e.target.value === "imperial" ? "Altitude (ft)" : "Altitude (m)";
+        $("#speed").previousElementSibling.textContent =
+            e.target.value === "imperial" ? "Speed (ft/s)" : "Speed (m/s)";
+        setLinkedValues("alt");
+    };
+    const droneProfiles = {
+        mavic4pro: {
+            label: "DJI Mavic 4 Pro",
+            sensorWidthMm: 18.57,
+            focalLengthMm: 14.45,
+            imageAspect: 3 / 2,
+            defaultResolution: 25,
+            resolutions: [
+                { value: 25, label: "25 MP", height: 4096, minInterval: 2 },
+                { value: 100, label: "100 MP", height: 8192, minInterval: 10 },
+            ],
+            droneEnum: 68,
+            droneSubEnum: 0,
+        },
+        air3s: {
+            label: "DJI Air 3S · Wide camera",
+            sensorWidthMm: 12.5,
+            focalLengthMm: 8.67,
+            imageAspect: 4 / 3,
+            defaultResolution: 12,
+            resolutions: [
+                { value: 12, label: "12 MP", height: 3072, minInterval: 2 },
+                { value: 50, label: "50 MP", height: 6144, minInterval: 5 },
+            ],
+            droneEnum: 68,
+            droneSubEnum: 0,
+        },
+    };
+    
+    function currentDroneProfile() {
+        return droneProfiles[$("#droneSelect").value] || droneProfiles.mavic4pro;
+    }
+
+    function groundFootprint(altM, pitchDeg = Number($("#gimbal").value)) {
+        const { sensorWidthMm, focalLengthMm, imageAspect } = currentDroneProfile(),
+            delta = ((90 + pitchDeg) * Math.PI) / 180,
+            hx = sensorWidthMm / (2 * focalLengthMm),
+            vy = sensorWidthMm / imageAspect / (2 * focalLengthMm),
+            corners = [];
+        for (const u of [-1, 1])
+            for (const v of [-1, 1]) {
+                const dx = Math.sin(delta) - v * vy * Math.cos(delta),
+                    dy = u * hx,
+                    dz = Math.cos(delta) + v * vy * Math.sin(delta);
+                if (dz <= 0.01) return null;
+                corners.push({ along: (altM * dx) / dz, cross: (altM * dy) / dz });
+            }
+        const xs = corners.map((p) => p.along),
+            crossNear = (2 * altM * hx) / (Math.cos(delta) + vy * Math.sin(delta)),
+            crossFar = (2 * altM * hx) / (Math.cos(delta) - vy * Math.sin(delta));
+        return {
+            along: Math.max(...xs) - Math.min(...xs),
+            cross: Math.min(crossNear, crossFar),
+        };
+    }
+
+    function updateOverlapWarning() {
+        const el = $("#overlapWarning");
+        if (!el) return;
+        const pitch = Number($("#gimbal").value),
+            foot = groundFootprint(altitudeMeters(), pitch),
+            overrides = pts.filter(
+                (p) => p.gimbal != null && Math.abs(p.gimbal - pitch) > 0.5,
+            ).length,
+            msg = [];
+        if (!foot)
+            msg.push(
+                "At this pitch, part of the camera frame points above the horizon, so overlap cannot be estimated.",
+            );
+        else if (Math.abs(pitch + 90) > 0.5)
+            msg.push(
+                `Oblique overlap at ${pitch.toFixed(0)}° assumes flat ground and camera tilt aligned with the flight direction; POI orbit estimates are approximate.`,
+            );
+        if (overrides)
+            msg.push(
+                `${overrides} waypoint gimbal override${overrides === 1 ? "" : "s"} differ from the mission angle; the single overlap estimate does not cover those points.`,
+            );
+        el.textContent = msg.join(" ");
+        el.hidden = !msg.length;
+    }
+
+    function intervalMinimum() {
+        return (
+            currentDroneProfile().resolutions.find(
+                (m) => m.value === Number($("#resolution").value),
+            )?.minInterval || 2
+        );
+    }
+
+    function spacingMeters() {
+        return (
+            Number($("#spacing").value) * ($("#spacingunit").value === "ft" ? 0.3048 : 1)
+        );
+    }
+
+    function writeSpacingMeters(v) {
+        $("#spacing").value = (
+            v * ($("#spacingunit").value === "ft" ? 3.28084 : 1)
+        ).toFixed(2);
+    }
+
+    function altitudeMeters() {
+        return Number($("#alt").value) * ($("#units").value === "imperial" ? 0.3048 : 1);
+    }
+
+    function speedMps() {
+        return Number($("#speed").value) * ($("#units").value === "imperial" ? 0.3048 : 1);
+    }
+
+    function writeSpeedMps(v) {
+        $("#speed").value = (v * ($("#units").value === "imperial" ? 3.28084 : 1)).toFixed(
+            2,
+        );
+    }
+
+    function blurSpeedLimitMps() {
+        const profile = currentDroneProfile(),
+            { sensorWidthMm, focalLengthMm, imageAspect } = profile,
+            mode =
+                profile.resolutions.find(
+                    (m) => m.value === Number($("#resolution").value),
+                ) || profile.resolutions[0],
+            h = altitudeMeters(),
+            pixels = mode.height,
+            shutter = Number($("#shutterSpeed").value),
+            pitch = Number($("#gimbal").value),
+            delta = ((90 + pitch) * Math.PI) / 180,
+            vy = sensorWidthMm / imageAspect / (2 * focalLengthMm),
+            nearDen = Math.cos(delta) + vy * Math.sin(delta),
+            sensorHeightMm = sensorWidthMm / imageAspect,
+            gsdCm =
+                ((h * (sensorHeightMm / focalLengthMm / pixels)) / (nearDen * nearDen)) *
+                100;
+        return shutter > 0 && h > 0 && nearDen > 0 ? (gsdCm * shutter) / 100 : NaN;
+    }
+
+    function refreshSpeedLimit() {
+        const limit = blurSpeedLimitMps(),
+            factor = $("#units").value === "imperial" ? 3.28084 : 1;
+        $("#speedLimitLabel").textContent =
+            $("#units").value === "imperial"
+                ? "Blur speed limit (ft/s)"
+                : "Blur speed limit (m/s)";
+        $("#speedLimit").value = Number.isFinite(limit) ? (limit * factor).toFixed(2) : "";
+    }
+
+    function setLinkedValues(changed) {
+        refreshSpeedLimit();
+        updateOverlapWarning();
+        const h = altitudeMeters(),
+            foot = groundFootprint(h, Number($("#gimbal").value));
+        if (!foot) return;
+        const cross = foot.cross,
+            sideTarget = Math.max(25, Math.min(95, Number($("#sideOverlap").value) || 80));
+        if (changed === "spacingUnit") {
+            const oldFeet = $("#spacingunit").dataset.previous === "ft",
+                newFeet = $("#spacingunit").value === "ft";
+            if (oldFeet !== newFeet)
+                $("#spacing").value = (
+                    Number($("#spacing").value) * (newFeet ? 3.28084 : 0.3048)
+                ).toFixed(2);
+            $("#spacingunit").dataset.previous = $("#spacingunit").value;
+            changed = "spacing";
+        }
+        if (changed === "spacing")
+            $("#sideOverlap").value = Math.max(
+                0,
+                Math.min(95, 100 * (1 - spacingMeters() / cross)),
+            ).toFixed(1);
+        else if (changed === "alt" || changed === "sideOverlap" || changed === "gimbal")
+            writeSpacingMeters(cross * (1 - sideTarget / 100));
+        const limit = blurSpeedLimitMps(),
+            current = speedMps();
+        if ($("#cameraMode").value !== "camera") {
+            if (Number.isFinite(limit) && current > limit) writeSpeedMps(limit);
+            return;
+        }
+        const forward =
+                foot.along *
+                (1 - Math.max(25, Math.min(95, Number($("#overlap").value) || 80)) / 100),
+            min = intervalMinimum();
+        let speed = current,
+            interval = Number($("#interval").value);
+        if (!(h > 0 && speed > 0 && forward > 0 && cross > 0 && limit > 0)) return;
+        if (changed === "interval") {
+            interval = Math.max(min, Number.isFinite(interval) ? interval : min);
+            speed = Math.min(forward / (interval + 0.1), limit);
+            if (speed < forward / (interval + 0.1)) interval = forward / speed - 0.1;
+            writeSpeedMps(speed);
+        } else if (changed === "speed") {
+            speed = Math.min(speed, limit);
+            interval = forward / speed - 0.1;
+            if (interval < min) {
+                interval = min;
+                speed = Math.min(forward / (min + 0.1), limit);
+            }
+            writeSpeedMps(speed);
+        } else if (changed === "resolution" || changed === "shutterSpeed") {
+            interval = Math.max(min, Number.isFinite(interval) ? interval : min);
+            speed = forward / (interval + 0.1);
+            if (speed > limit) {
+                speed = limit;
+                interval = forward / speed - 0.1;
+            }
+            writeSpeedMps(speed);
+        } else {
+            speed = Math.min(speed, limit);
+            interval = forward / speed - 0.1;
+            if (interval < min) {
+                interval = min;
+                speed = Math.min(forward / (min + 0.1), limit);
+            }
+            writeSpeedMps(speed);
+        }
+        $("#interval").value = interval.toFixed(1);
+        $("#interval").min = String(min);
+    }
+
+    function syncCameraControls() {
+        $("#intervalField").style.display =
+            $("#cameraMode").value === "camera" ? "" : "none";
+        $("#action").disabled = $("#cameraMode").value === "camera";
+        $("#interval").min = String(intervalMinimum());
+    }
+
+    function syncDroneProfile() {
+        const p = currentDroneProfile(),
+            res = $("#resolution"),
+            current = Number(res.value);
+        res.innerHTML = p.resolutions
+            .map((m) => `<option value="${m.value}">${m.label}</option>`)
+            .join("");
+        res.value = String(
+            p.resolutions.some((m) => m.value === current) ? current : p.defaultResolution,
+        );
+        syncCameraControls();
+        refreshSpeedLimit();
+        setLinkedValues("sideOverlap");
+    }
+    $("#cameraMode").onchange = () => {
+        syncCameraControls();
+        setLinkedValues("resolution");
+    };
+    $("#droneSelect").onchange = syncDroneProfile;
+    for (const id of [
+        "alt",
+        "speed",
+        "gimbal",
+        "spacing",
+        "overlap",
+        "sideOverlap",
+        "interval",
+        "shutterSpeed",
+    ]) {
+        const el = $("#" + id);
+        let timer;
+        const update = () => {
+            clearTimeout(timer);
+            if (el.value.trim() === "") return;
+            timer = setTimeout(() => setLinkedValues(id), 120);
+        };
+        el.addEventListener("input", update);
+        el.addEventListener("change", () => {
+            clearTimeout(timer);
+            if (el.value.trim() !== "") setLinkedValues(id);
+        });
+    }
+    $("#resolution").onchange = () => setLinkedValues("resolution");
+    $("#spacingunit").dataset.previous = $("#spacingunit").value;
+    $("#spacingunit").onchange = () => setLinkedValues("spacingUnit");
+    syncDroneProfile();
+    const presetFields = [
+        "droneSelect",
+        "units",
+        "alt",
+        "speed",
+        "gimbal",
+        "action",
+        "cameraMode",
+        "finish",
+        "lossAction",
+        "heightmode",
+        "spacing",
+        "spacingunit",
+        "direction",
+        "crossPaths",
+        "overlap",
+        "sideOverlap",
+        "resolution",
+        "shutterSpeed",
+        "interval",
+        "reverse",
+        "splitRule",
+        "maxSegmentPoints",
+        "maxSegmentMinutes",
+    ];
+
+    function refreshPresets() {
+        const all = JSON.parse(localStorage.getItem("waypointPresets") || "{}"),
+            s = $("#presets");
+        s.innerHTML = Object.keys(all)
+            .map((n) => `<option>${esc(n)}</option>`)
+            .join("");
+    }
+    $("#savepreset").onclick = () => {
+        const n = $("#presetname").value.trim();
+        if (!n) return alert("Enter a preset name.");
+        const all = JSON.parse(localStorage.getItem("waypointPresets") || "{}");
+        all[n] = Object.fromEntries(presetFields.map((id) => [id, $("#" + id).value]));
+        localStorage.setItem("waypointPresets", JSON.stringify(all));
+        refreshPresets();
+    };
+    $("#loadpreset").onclick = () => {
+        const n = $("#presets").value,
+            all = JSON.parse(localStorage.getItem("waypointPresets") || "{}");
+        if (all[n]) {
+            for (const [id, v] of Object.entries(all[n])) $("#" + id).value = v;
+            const imp = $("#units").value === "imperial";
+            $("#alt").previousElementSibling.textContent = imp
+                ? "Altitude (ft)"
+                : "Altitude (m)";
+            $("#speed").previousElementSibling.textContent = imp
+                ? "Speed (ft/s)"
+                : "Speed (m/s)";
+            $("#spacingunit").dataset.previous = $("#spacingunit").value;
+            syncDroneProfile();
+            setLinkedValues("resolution");
+            syncSplitFields();
+        }
+    };
+    refreshPresets();
+
+    function build(points = pts) {
+        if (points.length < 2) throw Error("Add at least two waypoints.");
+        const profile = currentDroneProfile(),
+            time = Date.now(),
+            factor = $("#units").value === "imperial" ? 0.3048 : 1,
+            alt = Number($("#alt").value) * factor,
+            speed = Number($("#speed").value) * factor,
+            gimbal = Number($("#gimbal").value),
+            finish = $("#finish").value,
+            loss = $("#lossAction").value,
+            lossExit = loss === "continue" ? "goContinue" : "executeLostAction",
+            lossBehavior =
+                loss === "returnHome" ? "goBack" : loss === "land" ? "landing" : "hover",
+            hm = $("#heightmode").value,
+            action = $("#action").value,
+            cameraMode = $("#cameraMode").value,
+            cameraInterval = Number($("#interval").value);
+        if (
+            cameraMode === "camera" &&
+            (!Number.isFinite(cameraInterval) || cameraInterval <= 0)
+        )
+            throw Error("Enter a positive camera shot interval.");
+        if (!Number.isFinite(alt) || !Number.isFinite(speed) || speed <= 0)
+            throw Error("Enter valid altitude and speed values.");
+        const header =
+                '<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.2"><Document>',
+            config = `<wpml:missionConfig><wpml:flyToWaylineMode>safely</wpml:flyToWaylineMode><wpml:finishAction>${finish}</wpml:finishAction><wpml:exitOnRCLost>${lossExit}</wpml:exitOnRCLost><wpml:executeRCLostAction>${lossBehavior}</wpml:executeRCLostAction><wpml:globalTransitionalSpeed>${speed}</wpml:globalTransitionalSpeed><wpml:droneInfo><wpml:droneEnumValue>${profile.droneEnum}</wpml:droneEnumValue><wpml:droneSubEnumValue>${profile.droneSubEnum}</wpml:droneSubEnumValue></wpml:droneInfo></wpml:missionConfig>`;
+        let marks = "";
+        points.forEach((p, i) => {
+            const target =
+                    points[i].headingMode === "fixed" || points[i].headingMode === "route"
+                        ? null
+                        : points[i].poiCenter,
+                heading =
+                    points[i].headingMode === "fixed"
+                        ? Number(points[i].headingDeg)
+                        : target
+                          ? (Math.atan2(target.lon - p.lon, target.lat - p.lat) * 180) /
+                            Math.PI
+                          : i < points.length - 1
+                            ? (Math.atan2(
+                                  points[i + 1].lon - p.lon,
+                                  points[i + 1].lat - p.lat,
+                              ) *
+                                  180) /
+                              Math.PI
+                            : i > 0
+                              ? (Math.atan2(
+                                    p.lon - points[i - 1].lon,
+                                    p.lat - points[i - 1].lat,
+                                ) *
+                                    180) /
+                                Math.PI
+                              : 0,
+                waypointAltitude = points[i].altitudeM ?? alt,
+                waypointSpeed = points[i].speedMps ?? speed,
+                waypointGimbal = points[i].gimbal ?? gimbal,
+                waypointAction =
+                    cameraMode === "camera"
+                        ? i === 0 || i === points.length - 1
+                            ? "takePhoto"
+                            : "none"
+                        : (points[i].action ?? action),
+                poiPoint = target
+                    ? num(target.lat) + "," + num(target.lon) + "," + waypointAltitude
+                    : "0,0,0";
+            const gimbalAction = `<wpml:action><wpml:actionId>1</wpml:actionId><wpml:actionActuatorFunc>gimbalRotate</wpml:actionActuatorFunc><wpml:actionActuatorFuncParam><wpml:gimbalHeadingYawBase>aircraft</wpml:gimbalHeadingYawBase><wpml:gimbalRotateMode>absoluteAngle</wpml:gimbalRotateMode><wpml:gimbalPitchRotateEnable>1</wpml:gimbalPitchRotateEnable><wpml:gimbalPitchRotateAngle>${waypointGimbal}</wpml:gimbalPitchRotateAngle><wpml:gimbalRollRotateEnable>0</wpml:gimbalRollRotateEnable><wpml:gimbalRollRotateAngle>0</wpml:gimbalRollRotateAngle><wpml:gimbalYawRotateEnable>0</wpml:gimbalYawRotateEnable><wpml:gimbalYawRotateAngle>0</wpml:gimbalYawRotateAngle><wpml:gimbalRotateTimeEnable>0</wpml:gimbalRotateTimeEnable><wpml:gimbalRotateTime>0</wpml:gimbalRotateTime><wpml:payloadPositionIndex>0</wpml:payloadPositionIndex></wpml:actionActuatorFuncParam></wpml:action>`,
+                camAction =
+                    waypointAction === "none"
+                        ? ""
+                        : `<wpml:action><wpml:actionId>2</wpml:actionId><wpml:actionActuatorFunc>${waypointAction}</wpml:actionActuatorFunc><wpml:actionActuatorFuncParam><wpml:payloadPositionIndex>0</wpml:payloadPositionIndex></wpml:actionActuatorFuncParam></wpml:action>`,
+                group = `<wpml:actionGroup><wpml:actionGroupId>${i + 1}</wpml:actionGroupId><wpml:actionGroupStartIndex>${i}</wpml:actionGroupStartIndex><wpml:actionGroupEndIndex>${i}</wpml:actionGroupEndIndex><wpml:actionGroupMode>parallel</wpml:actionGroupMode><wpml:actionTrigger><wpml:actionTriggerType>reachPoint</wpml:actionTriggerType></wpml:actionTrigger>${gimbalAction}${camAction}</wpml:actionGroup>`;
+            marks += `<Placemark><Point><coordinates>${num(p.lon)},${num(p.lat)}</coordinates></Point><wpml:index>${i}</wpml:index><wpml:executeHeight>${waypointAltitude}</wpml:executeHeight><wpml:waypointSpeed>${waypointSpeed}</wpml:waypointSpeed><wpml:waypointHeadingParam><wpml:waypointHeadingMode>smoothTransition</wpml:waypointHeadingMode><wpml:waypointHeadingAngle>${heading.toFixed(3)}</wpml:waypointHeadingAngle><wpml:waypointPoiPoint>${poiPoint}</wpml:waypointPoiPoint><wpml:waypointHeadingAngleEnable>${target || points[i].headingMode === "fixed" ? 1 : 0}</wpml:waypointHeadingAngleEnable><wpml:waypointHeadingPathMode>followBadArc</wpml:waypointHeadingPathMode></wpml:waypointHeadingParam><wpml:waypointTurnParam><wpml:waypointTurnMode>${i === points.length - 1 ? "toPointAndStopWithContinuityCurvature" : "toPointAndPassWithContinuityCurvature"}</wpml:waypointTurnMode><wpml:waypointTurnDampingDist>0</wpml:waypointTurnDampingDist></wpml:waypointTurnParam><wpml:useStraightLine>0</wpml:useStraightLine>${group}</Placemark>`;
+        });
+        const intervalGroup = "";
+        const way = `${header}${config}<Folder><wpml:templateId>0</wpml:templateId><wpml:executeHeightMode>${hm}</wpml:executeHeightMode><wpml:waylineId>0</wpml:waylineId><wpml:distance>0</wpml:distance><wpml:duration>0</wpml:duration><wpml:autoFlightSpeed>${speed}</wpml:autoFlightSpeed>${marks}${intervalGroup}</Folder></Document></kml>`,
+            tmpl = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2" xmlns:wpml="http://www.dji.com/wpmz/1.0.2"><Document><wpml:author>Waypoint Workshop</wpml:author><wpml:createTime>${time}</wpml:createTime><wpml:updateTime>${time}</wpml:updateTime>${config}</Document></kml>`;
+        return { "wpmz/template.kml": tmpl, "wpmz/waylines.wpml": way };
+    }
+    const enc = new TextEncoder();
+
+    function crc32(a) {
+        let c = ~0;
+        for (const b of a) {
+            c ^= b;
+            for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (c & 1 ? 0xedb88320 : 0);
+        }
+        return ~c >>> 0;
+    }
+
+    function zipStore(files, mime = "application/vnd.google-earth.kmz") {
+        const chunks = [],
+            central = [];
+        let offset = 0;
+        for (const [name, str] of Object.entries(files)) {
+            const n = enc.encode(name),
+                d = str instanceof Uint8Array ? str : enc.encode(str),
+                crc = crc32(d),
+                h = new Uint8Array(30 + n.length),
+                v = new DataView(h.buffer);
+            v.setUint32(0, 0x04034b50, true);
+            v.setUint16(4, 20, true);
+            v.setUint32(14, crc, true);
+            v.setUint32(18, d.length, true);
+            v.setUint32(22, d.length, true);
+            v.setUint16(26, n.length, true);
+            h.set(n, 30);
+            chunks.push(h, d);
+            const c = new Uint8Array(46 + n.length),
+                cv = new DataView(c.buffer);
+            cv.setUint32(0, 0x02014b50, true);
+            cv.setUint16(4, 20, true);
+            cv.setUint16(6, 20, true);
+            cv.setUint32(16, crc, true);
+            cv.setUint32(20, d.length, true);
+            cv.setUint32(24, d.length, true);
+            cv.setUint16(28, n.length, true);
+            cv.setUint32(42, offset, true);
+            c.set(n, 46);
+            central.push(c);
+            offset += h.length + d.length;
+        }
+        const size = central.reduce((s, c) => s + c.length, 0),
+            end = new Uint8Array(22),
+            ev = new DataView(end.buffer);
+        ev.setUint32(0, 0x06054b50, true);
+        ev.setUint16(8, central.length, true);
+        ev.setUint16(10, central.length, true);
+        ev.setUint32(12, size, true);
+        ev.setUint32(16, offset, true);
+        return new Blob([...chunks, ...central, end], { type: mime });
+    }
+
+    async function readZip(buf) {
+        const v = new DataView(buf),
+            u8 = new Uint8Array(buf),
+            out = {};
+        let eocd = -1;
+        for (let i = u8.length - 22; i >= Math.max(0, u8.length - 65558); i--)
+            if (v.getUint32(i, true) === 0x06054b50) {
+                eocd = i;
+                break;
+            }
+        if (eocd < 0) throw Error("ZIP directory missing");
+        let pos = v.getUint32(eocd + 16, true),
+            count = v.getUint16(eocd + 10, true);
+        for (let i = 0; i < count; i++) {
+            if (v.getUint32(pos, true) !== 0x02014b50) throw Error("Invalid ZIP entry");
+            const method = v.getUint16(pos + 10, true),
+                size = v.getUint32(pos + 20, true),
+                nl = v.getUint16(pos + 28, true),
+                xl = v.getUint16(pos + 30, true),
+                cl = v.getUint16(pos + 32, true),
+                local = v.getUint32(pos + 42, true),
+                name = new TextDecoder().decode(u8.slice(pos + 46, pos + 46 + nl)),
+                ln = v.getUint16(local + 26, true),
+                lx = v.getUint16(local + 28, true),
+                start = local + 30 + ln + lx,
+                raw = u8.slice(start, start + size);
+            let data = raw;
+            if (method === 8) {
+                const stream = new Blob([raw])
+                    .stream()
+                    .pipeThrough(new DecompressionStream("deflate-raw"));
+                data = new Uint8Array(await new Response(stream).arrayBuffer());
+            } else if (method !== 0)
+                throw Error("Unsupported compression method " + method);
+            out[name] = new TextDecoder().decode(data);
+            pos += 46 + nl + xl + cl;
+        }
+        return out;
+    }
+    $("#export").onclick = () => {
+        try {
+            const files = build(),
+                blob = zipStore(files),
+                a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download =
+                ($("#name").value.trim() || "waypoint-mission").replace(
+                    /[\\/:*?"<>|]/g,
+                    "_",
+                ) + ".kmz";
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 1500);
+            $("#status").textContent = `Exported ${pts.length} waypoint KMZ.`;
+        } catch (e) {
+            alert(e.message);
+        }
+    };
+
+    function distanceMeters(a, b) {
+        const rad = (x) => (x * Math.PI) / 180,
+            R = 6371000,
+            dLat = rad(b.lat - a.lat),
+            dLon = rad(b.lon - a.lon),
+            v =
+                Math.sin(dLat / 2) ** 2 +
+                Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLon / 2) ** 2;
+        return 2 * R * Math.asin(Math.sqrt(v));
+    }
+
+    function estimateRouteSeconds(route = pts) {
+        const base = Math.max(0.1, speedMps());
+        return routeSVG
+            .slice(0, -1)
+            .reduce(
+                (sum, p, i) =>
+                    sum +
+                    distanceMeters(p, routeSVG[i + 1]) / Math.max(0.1, p.speedMps ?? base),
+                0,
+            );
+    }
+
+    function splitMissionPoints(route = pts) {
+        if (route.length < 2) return [];
+        const rule = $("#splitRule").value,
+            configuredCount = Math.max(
+                2,
+                Math.min(100, Math.floor(Number($("#maxSegmentPoints").value) || 100)),
+            ),
+            maxPoints = rule === "time" ? 100 : configuredCount,
+            maxSeconds =
+                rule === "waypoints"
+                    ? Infinity
+                    : Math.max(1, Number($("#maxSegmentMinutes").value) || 20) * 60,
+            base = Math.max(0.1, speedMps()),
+            segments = [];
+        let current = [route[0]],
+            elapsed = 0;
+        for (let i = 0; i < route.length - 1; i++) {
+            const a = route[i],
+                b = route[i + 1],
+                legTime = distanceMeters(a, b) / Math.max(0.1, a.speedMps ?? base);
+            if (legTime > maxSeconds)
+                throw Error(
+                    `Leg ${i + 1} to ${i + 2} is estimated at ${Math.ceil(legTime / 60)} minutes, longer than the selected segment time limit.`,
+                );
+            if (
+                current.length > 1 &&
+                (current.length + 1 > maxPoints || elapsed + legTime > maxSeconds)
+            ) {
+                segments.push(current);
+                current = [a];
+                elapsed = 0;
+            }
+            current.push(b);
+            elapsed += legTime;
+        }
+        if (current.length > 1) segments.push(current);
+        return segments;
+    }
+
+    function timeLabel(seconds) {
+        const total = Math.max(0, Math.round(seconds)),
+            m = Math.floor(total / 60),
+            s = total % 60;
+        return `${m}:${String(s).padStart(2, "0")}`;
+    }
+
+    function estimatedTimedPhotoCount(
+        route = pts,
+        interval = Number($("#interval").value),
+    ) {
+        if (route.length < 2 || !Number.isFinite(interval) || interval <= 0) return 0;
+        return Math.floor(estimateRouteSeconds(route) / interval) + 1;
+    }
+
+    function updateMissionSplitStatus() {
+        const banner = $("#missionLimitBanner"),
+            preview = $("#splitPreview"),
+            button = $("#downloadSegments");
+        if (!banner || !preview || !button) return;
+        const mins = Math.max(1, Number($("#maxSegmentMinutes").value) || 20),
+            waypoints = Math.max(
+                2,
+                Math.min(100, Math.floor(Number($("#maxSegmentPoints").value) || 100)),
+            ),
+            secs = estimateRouteSeconds(),
+            interval = Number($("#interval").value);
+        const overPoints =
+                pts.length > 100 ||
+                ($("#splitRule").value !== "time" && pts.length > waypoints),
+            overTime = $("#splitRule").value !== "waypoints" && secs > mins * 60;
+        banner.classList.toggle("warn", overPoints || overTime);
+        if (overPoints || overTime) $("#splitDetails").open = true;
+        banner.innerHTML = `Mission size: ${pts.length} waypoints · ${timeLabel(secs)} estimated route time · limit ${waypoints} points / ${mins} min${overPoints || overTime ? " — exceeds a selected limit" : ""}${$("#cameraMode").value === "camera" ? `<br>Timed photos: ${pts.length < 2 ? "add at least two waypoints" : `about ${estimatedTimedPhotoCount(pts, interval)} at ${interval}s over ${timeLabel(secs)} · starts at waypoint 1, stops at waypoint ${pts.length}`}; set ${interval}s in DJI Fly.` : ""}`;
+        if (pts.length < 2) {
+            preview.textContent = "Add at least two waypoints to preview mission segments.";
+            button.disabled = true;
+            return;
+        }
+        try {
+            const segments = splitMissionPoints();
+            preview.innerHTML = segments
+                .map(
+                    (seg, i) =>
+                        `<div><b>Segment ${i + 1}</b>: ${seg.length} waypoints · ${timeLabel(estimateRouteSeconds(seg))}</div>`,
+                )
+                .join("");
+            button.disabled = segments.length < 2;
+            button.textContent =
+                segments.length > 1
+                    ? `Download ${segments.length} KMZ files (ZIP)`
+                    : "Mission fits in one KMZ";
+        } catch (e) {
+            preview.textContent = e.message;
+            button.disabled = true;
+            button.textContent = "Cannot split with these limits";
+        }
+    }
+
+    function cameraActionName(v) {
+        return (
+            {
+                none: "No action",
+                takePhoto: "Take photo",
+                startRecord: "Start recording",
+                stopRecord: "Stop recording",
+            }[v] || v
+        );
+    }
+
+    function printMissionReport() {
+        const w = window.open("", "_blank");
+        if (!w) {
+            alert("Allow pop-ups for this app to open the printable report.");
+            return;
+        }
+        const unit = $("#units").value,
+            imperial = unit === "imperial",
+            toDisplay = (x) => x * (imperial ? 3.28084 : 1),
+            distUnit = imperial ? "ft" : "m",
+            globalSpeed = Number($("#speed").value) * (imperial ? 0.3048 : 1),
+            totalDistance = pts
+                .slice(0, -1)
+                .reduce((sum, p, i) => sum + distanceMeters(p, pts[i + 1]), 0),
+            duration = pts
+                .slice(0, -1)
+                .reduce(
+                    (sum, p, i) =>
+                        sum +
+                        distanceMeters(p, pts[i + 1]) /
+                            Math.max(0.1, p.speedMps ?? globalSpeed),
+                    0,
+                ),
+            cameraMode = $("#cameraMode").value,
+            interval = Number($("#interval").value),
+            globalAction = $("#action").value,
+            photoCount =
+                cameraMode === "camera"
+                    ? estimatedTimedPhotoCount(pts, interval)
+                    : pts.filter((p) => (p.action ?? globalAction) === "takePhoto").length,
+            headingLabel = (p) =>
+                p.headingMode === "fixed"
+                    ? `Fixed ${Number(p.headingDeg || 0).toFixed(0)}°`
+                    : p.headingMode === "poi" || p.poiCenter
+                      ? "Face POI"
+                      : "Follow route",
+            pointRows = pts
+                .map((p, i) => {
+                    const alt = toDisplay(p.altitudeM ?? altitudeMeters()),
+                        speed = toDisplay(p.speedMps ?? globalSpeed),
+                        gimbal = p.gimbal ?? Number($("#gimbal").value),
+                        act =
+                            cameraMode === "camera"
+                                ? i === 0
+                                    ? "Start timed capture"
+                                    : i === pts.length - 1
+                                      ? "Stop timed capture"
+                                      : "Timed capture active"
+                                : cameraActionName(p.action ?? globalAction);
+                    return `<tr><td>${i + 1}</td><td>${p.lat.toFixed(7)}</td><td>${p.lon.toFixed(7)}</td><td>${alt.toFixed(1)} ${imperial ? "ft" : "m"}</td><td>${speed.toFixed(1)} ${imperial ? "ft/s" : "m/s"}</td><td>${Number(gimbal).toFixed(0)}°</td><td>${esc(headingLabel(p))}</td><td>${esc(act)}</td></tr>`;
+                })
+                .join(""),
+            summaryItems = [
+                ["Mission", esc($("#name").value || "New waypoint mission")],
+                ["Aircraft", esc(currentDroneProfile().label)],
+                ["Created", new Date().toLocaleString()],
+                [
+                    "Map layer",
+                    esc($("#maptype").selectedOptions[0]?.textContent || baseMap),
+                ],
+                ["Waypoints", String(pts.length)],
+                ["Route distance", `${toDisplay(totalDistance).toFixed(1)} ${distUnit}`],
+                [
+                    "Estimated flight time",
+                    `${Math.floor(duration / 60)} min ${Math.round(duration % 60)} sec`,
+                ],
+                ["Estimated photos", String(photoCount)],
+                [
+                    "Altitude",
+                    `${Number($("#alt").value).toFixed(1)} ${imperial ? "ft" : "m"} (relative to takeoff)`,
+                ],
+                [
+                    "Speed",
+                    `${Number($("#speed").value).toFixed(1)} ${imperial ? "ft/s" : "m/s"}`,
+                ],
+                ["Gimbal pitch", `${Number($("#gimbal").value).toFixed(0)}°`],
+                [
+                    "Camera activation",
+                    cameraMode === "camera" ? "Camera interval" : "Waypoint action",
+                ],
+                ["Resolution", `${$("#resolution").value} MP`],
+                [
+                    "Shot interval",
+                    cameraMode === "camera" ? `${interval.toFixed(1)} sec` : "Inactive",
+                ],
+                ["Shutter speed", `1/${$("#shutterSpeed").value} sec`],
+                [
+                    "Blur speed limit",
+                    `${$("#speedLimit").value} ${imperial ? "ft/s" : "m/s"}`,
+                ],
+                ["Forward overlap", `${$("#overlap").value}%`],
+                ["Side overlap", `${$("#sideOverlap").value}%`],
+                ["Cross pass", $("#crossPaths").checked ? "Yes" : "No"],
+                [
+                    "Path spacing",
+                    `${Number($("#spacing").value).toFixed(1)} ${$("#spacingunit").value}`,
+                ],
+                [
+                    "Camera action",
+                    cameraMode === "camera"
+                        ? "Timed photo"
+                        : cameraActionName(globalAction),
+                ],
+                [
+                    "Finish action",
+                    esc($("#finish").selectedOptions[0]?.textContent || $("#finish").value),
+                ],
+                [
+                    "Loss of signal",
+                    esc(
+                        $("#lossAction").selectedOptions[0]?.textContent ||
+                            $("#lossAction").value,
+                    ),
+                ],
+                [
+                    "Height reference",
+                    esc(
+                        $("#heightmode").selectedOptions[0]?.textContent ||
+                            $("#heightmode").value,
+                    ),
+                ],
+            ],
+            summaryRows = Array.from(
+                { length: Math.ceil(summaryItems.length / 2) },
+                (_, r) => {
+                    const a = summaryItems[r * 2],
+                        b = summaryItems[r * 2 + 1];
+                    return `<tr><th>${a[0]}</th><td>${a[1]}</td>${b ? `<th>${b[0]}</th><td>${b[1]}</td>` : "<th></th><td></td>"}</tr>`;
+                },
+            ).join(""),
+            snapshot = map.cloneNode(true),
+            mapW = Math.max(1, map.clientWidth),
+            mapH = Math.max(1, map.clientHeight);
+        snapshot
+            .querySelectorAll(".maptools,.hint,.maperror,dialog")
+            .forEach((e) => e.remove());
+        snapshot.style.width = `${mapW}px`;
+        snapshot.style.height = `${mapH}px`;
+        snapshot.style.position = "relative";
+        snapshot.style.flex = "none";
+        snapshot.style.transformOrigin = "top left";
+        const styleText = document.querySelector("style").textContent,
+            html = `<!doctype html><html><head><meta charset="utf-8"><title>${esc($("#name").value || "Mission")} — Mission Summary</title><style>${styleText}
+@page{size:portrait;margin:0.45in}html,body{height:auto;display:block;background:#fff!important;color:#17212a!important;font:10pt/1.35 Arial,sans-serif}.report{max-width:10.2in;margin:0 auto}.report-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #225f8c;padding-bottom:8px;margin-bottom:12px}.report-head h1{font-size:22pt;margin:0;color:#17324a}.report-head small{color:#526575}.report-grid{display:grid;grid-template-columns:1fr;gap:10px;align-items:start}.map-frame{height:5.05in;width:100%;overflow:hidden;border:1px solid #aab7c1;background:#dfe6eb;display:flex;align-items:center;justify-content:center}.map-canvas{position:relative;flex:none}.map-canvas .mapbox{border:0;overflow:hidden;cursor:default}.summary h2,.waypoint-title{font-size:13pt;color:#17324a;margin:0 0 6px}.summary table,.waypoints{width:100%;border-collapse:collapse}.summary th,.summary td,.waypoints th,.waypoints td{border:1px solid #d4dce2;padding:4px 6px;text-align:left;vertical-align:top}.summary table{font-size:8.5pt}.summary th{width:17%;background:#eff3f6;font-weight:600}.summary td{width:33%;overflow-wrap:anywhere}.waypoint-title{margin-top:16px}.waypoints{font-size:8pt}.waypoints thead{display:table-header-group}.waypoints th{background:#eaf0f4}.report-note{font-size:8pt;color:#586774;margin-top:8px}.report .attribution{font-size:7pt}@media print{.report{max-width:none}.waypoint-section{break-before:page}.map-frame{-webkit-print-color-adjust:exact;print-color-adjust:exact}.report-head,.summary,.waypoints{break-inside:avoid}}@media screen{body{padding:18px;background:#f1f4f6!important}.report{background:#fff;padding:18px;box-shadow:0 2px 12px #0002}.map-frame{height:480px}}
+</style></head><body><main class="report"><div class="report-head"><h1>Mission Summary</h1><small>Waypoint Workshop · ${esc(currentDroneProfile().label)}</small></div><div class="report-grid"><section><h2>Map and flight path</h2><div class="map-frame"><div class="map-canvas" style="width:${mapW}px;height:${mapH}px">${snapshot.outerHTML}</div></div></section><section class="summary"><h2>Mission settings and estimates</h2><table>${summaryRows}</table><p class="report-note">Distance, flight time, and photo count are estimates. Timed capture starts at waypoint 1 and stops at the final waypoint; set the same camera interval in DJI Fly. Actual results vary with turns, transitions, wind, and aircraft behavior. Review the route and safety settings in DJI Fly before flight.</p></section></div><section class="waypoint-section"><h2 class="waypoint-title">Waypoint details</h2>${pts.length ? `<table class="waypoints"><thead><tr><th>#</th><th>Latitude</th><th>Longitude</th><th>Altitude</th><th>Speed</th><th>Gimbal</th><th>Heading</th><th>Camera action</th></tr></thead><tbody>${pointRows}</tbody></table>` : "<p>No waypoints have been added.</p>"}</section></main><script>window.addEventListener('load',()=>{const frame=document.querySelector('.map-frame'),canvas=document.querySelector('.map-canvas'),shot=canvas.querySelector('.mapbox'),imgs=[...canvas.querySelectorAll('img')],wait=Promise.all(imgs.map(im=>im.complete?Promise.resolve():new Promise(resolve=>{im.onload=im.onerror=resolve;setTimeout(resolve,4500)})));Promise.race([wait,new Promise(resolve=>setTimeout(resolve,5000))]).then(()=>{const scale=Math.min(frame.clientWidth/${mapW},frame.clientHeight/${mapH});canvas.style.width=(${mapW}*scale)+'px';canvas.style.height=(${mapH}*scale)+'px';shot.style.transform='scale('+scale+')';window.focus();setTimeout(()=>window.print(),250)})});<\/script></body></html>`;
+        w.document.open();
+        w.document.write(html);
+        w.document.close();
+    }
+
+    function syncSplitFields() {
+        const byTime = $("#splitRule").value === "time",
+            byPoints = $("#splitRule").value === "waypoints";
+        $("#maxSegmentPoints").disabled = byTime;
+        $("#maxSegmentMinutes").disabled = byPoints;
+        updateMissionSplitStatus();
+    }
+    $("#splitRule").onchange = syncSplitFields;
+    for (const id of ["splitRule", "maxSegmentPoints", "maxSegmentMinutes"])
+        $("#" + id).addEventListener("input", updateMissionSplitStatus);
+    for (const id of [
+        "alt",
+        "speed",
+        "gimbal",
+        "cameraMode",
+        "interval",
+        "resolution",
+        "shutterSpeed",
+    ])
+        $("#" + id).addEventListener("change", () =>
+            setTimeout(updateMissionSplitStatus, 0),
+        );
+    syncSplitFields();
+    $("#downloadSegments").onclick = async () => {
+        try {
+            const segments = splitMissionPoints();
+            if (segments.length < 2)
+                throw Error(
+                    "This route fits in one KMZ. Use Download KMZ for a single mission.",
+                );
+            const base =
+                    ($("#name").value.trim() || "mission")
+                        .replace(/[^a-z0-9_-]+/gi, "_")
+                        .replace(/^_+|_+$/g, "") || "mission",
+                files = {};
+            for (let i = 0; i < segments.length; i++) {
+                const kmz = zipStore(build(segments[i])),
+                    bytes = new Uint8Array(await kmz.arrayBuffer());
+                files[`${base}_Part_${String(i + 1).padStart(2, "0")}.kmz`] = bytes;
+            }
+            const batch = zipStore(files, "application/zip"),
+                a = document.createElement("a");
+            a.href = URL.createObjectURL(batch);
+            a.download = `${base}_segments.zip`;
+            a.click();
+            setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+            $("#status").textContent =
+                `Downloaded ${segments.length} KMZ mission files in a ZIP batch.`;
+        } catch (e) {
+            alert(e.message);
+        }
+    };
+    $("#expandWaypoints").onclick = () => {
+        const expanded = $(".panel").classList.toggle("waypoints-expanded");
+        $("#expandWaypoints").textContent = expanded ? "Show settings" : "Expand list";
+    };
+    $("#saveStartupView").onclick = () => {
+        try {
+            localStorage.setItem(
+                "waypointStartupView",
+                JSON.stringify({ lat: center.lat, lon: center.lon, zoom }),
+            );
+            $("#status").textContent =
+                `Opening map view saved at ${center.lat.toFixed(5)}, ${center.lon.toFixed(5)} (zoom ${zoom}).`;
+        } catch {
+            alert("Could not save the startup map view in this browser.");
+        }
+    };
+    $("#printReport").onclick = printMissionReport;
+    render();
+    updateHistory();
+    let lastMapSize = "";
+    const mapResizeObserver = new ResizeObserver((entries) => {
+        const r = entries[0].contentRect;
+        if (r.width < 1 || r.height < 1) return;
+        const size = Math.round(r.width) + "x" + Math.round(r.height);
+        if (size !== lastMapSize) {
+            lastMapSize = size;
+            requestAnimationFrame(renderMap);
+        }
+    });
+    mapResizeObserver.observe(map);
+    requestAnimationFrame(() => requestAnimationFrame(renderMap));
+    requestAnimationFrame(refreshSpeedLimit);
+    window.addEventListener("load", refreshSpeedLimit, { once: true });
+    window.addEventListener("pageshow", () => requestAnimationFrame(refreshSpeedLimit));
+</script>
+
+    </body>
+</html>
