@@ -1,0 +1,40 @@
+#location-results {
+        position: fixed;
+        z-index: 10000;
+        overflow-y: auto;
+        box-sizing: border-box;
+        background: #1b2832;
+        color: #e7f1f8;
+        border: 1px solid #476073;
+        border-radius: 7px;
+        box-shadow: 0 8px 24px #0008;
+        font:
+          14px/1.4 system-ui,
+          sans-serif;
+      }
+      #location-results[hidden] {
+        display: none !important;
+      }
+      #location-results .location-option {
+        padding: 9px 12px;
+        cursor: pointer;
+        border-bottom: 1px solid #30424e;
+        overflow-wrap: anywhere;
+      }
+      #location-results .location-option:hover,
+      #location-results .location-option[aria-selected="true"] {
+        background: #254b66;
+      }
+      #location-results .location-option small {
+        display: block;
+        color: #b1c6d5;
+        font-size: 12px;
+      }
+      #location-results .location-status {
+        padding: 10px 12px;
+      }
+      #location-results .location-credit {
+        padding: 5px 12px;
+        color: #a4bac9;
+        font-size: 11px;
+      }

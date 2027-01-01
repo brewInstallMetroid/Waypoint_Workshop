@@ -1,0 +1,59 @@
+.transmission-layer {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 1;
+      }
+      .mapbox .route {
+        z-index: 2;
+      }
+      .transmission-controls {
+        position: absolute;
+        right: 10px;
+        bottom: 32px;
+        z-index: 6;
+        color: #e4edf4;
+        background: #1b2832;
+        border: 1px solid #455b69;
+        border-radius: 7px;
+        box-shadow: 0 2px 8px #0005;
+        font:
+          13px/1.4 system-ui,
+          sans-serif;
+        cursor: default;
+        max-width: min(290px, 75%);
+      }
+      .transmission-controls[hidden] {
+        display: none !important;
+      }
+      .transmission-controls summary {
+        cursor: pointer;
+        padding: 7px 10px;
+        font-weight: 600;
+      }
+      .transmission-controls .transmission-body {
+        padding: 0 10px 10px;
+      }
+      .transmission-controls label {
+        display: flex;
+        gap: 7px;
+        align-items: center;
+      }
+      .transmission-controls p {
+        margin: 6px 0;
+      }
+      .transmission-controls a {
+        color: #8dcaff;
+      }
+      .transmission-controls .transmission-status {
+        color: #b3c8d6;
+        font-size: 12px;
+      }
+      .transmission-swatch {
+        display: inline-block;
+        width: 23px;
+        border-top: 3px solid #c55bff;
+        vertical-align: middle;
+      }

@@ -1,0 +1,84 @@
+/* Mission 3D preview */
+      .view3d-toggle {
+        position: absolute;
+        z-index: 15;
+        left: 12px;
+        bottom: 12px;
+        background: #213645;
+        color: #e8f3f8;
+        border: 1px solid #587485;
+        box-shadow: 0 2px 6px #0006;
+        padding: 7px 12px;
+        cursor: pointer;
+      }
+      .view3d-toggle[aria-pressed="true"] {
+        background: #176c69;
+        border-color: #69c7c0;
+      }
+      .view3d-panel {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        background: #14232e;
+        overflow: hidden;
+        cursor: grab;
+        color: #e7f1f7;
+      }
+      .view3d-panel[hidden] {
+        display: none !important;
+      }
+      .view3d-panel canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+        touch-action: none;
+      }
+      .view3d-tools {
+        position: absolute;
+        top: 10px;
+        left: 10px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 9px;
+        align-items: center;
+        background: #172b38ed;
+        border: 1px solid #456070;
+        border-radius: 7px;
+        padding: 7px 9px;
+        cursor: default;
+      }
+      .view3d-tools label {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        font-size: 12px;
+        white-space: nowrap;
+      }
+      .view3d-tools input {
+        width: auto;
+        accent-color: #39aaa2;
+      }
+      .view3d-tools button {
+        background: #263e4d;
+        color: #eef8fc;
+        border: 1px solid #557181;
+        padding: 5px 8px;
+      }
+      .view3d-note,
+      .view3d-status {
+        position: absolute;
+        right: 10px;
+        background: #172b38e8;
+        border-radius: 5px;
+        padding: 5px 8px;
+        font-size: 11px;
+        pointer-events: none;
+        text-align: right;
+      }
+      .view3d-note {
+        bottom: 32px;
+      }
+      .view3d-status {
+        bottom: 7px;
+        max-width: 65%;
+      }

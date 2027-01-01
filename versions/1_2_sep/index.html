@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Waypoint Workshop</title>
+    <link rel="stylesheet" href="css/base.css">
+    <link rel="stylesheet" href="css/layout.css">
+    <link rel="stylesheet" href="css/controls.css">
+    <!-- Workspace scrolling -->
+    <link rel="stylesheet" href="css/responsive.css">
+    <!-- End workspace scrolling -->
+  </head>
+  <body>
+    <header>
+      <strong>Waypoint Workshop</strong><span>· WPML KMZ planner</span
+      ><select id="droneSelect" class="drone-select" aria-label="Select drone">
+        <optgroup label="Mini">
+          <option value="litoX1">DJI Lito X1</option>
+          <option value="mini4pro">DJI Mini 4 Pro</option>
+          <option value="mini5pro">DJI Mini 5 Pro</option>
+        </optgroup>
+        <optgroup label="Air">
+          <option value="air3">DJI Air 3</option>
+          <option value="air3s">DJI Air 3S</option>
+          <option value="air2s">DJI Air 2S</option>
+        </optgroup>
+        <optgroup label="Mavic">
+          <option value="mavic3">DJI Mavic 3</option>
+          <option value="mavic3classic">DJI Mavic 3 Classic</option>
+          <option value="mavic3pro">DJI Mavic 3 Pro</option>
+          <option value="mavic4pro" selected>DJI Mavic 4 Pro</option>
+        </optgroup>
+      </select>
+    </header>
+    <div class="toolbar">
+      <input
+        id="search"
+        style="min-width: 250px; flex: 1"
+        placeholder="Search a place or enter coordinates"
+      /><button id="locate">Go</button
+      ><button
+        id="saveStartupView"
+        title="Save the current map center and zoom as the opening view"
+      >
+        Set startup view</button
+      ><button id="undo">Undo</button><button id="redo">Redo</button
+      ><button id="reset">Reset</button><button id="open">Import KML/KMZ</button
+      ><input id="file" type="file" accept=".kml,.kmz,.zip" hidden /><span class="spacer"></span
+      ><button id="printReport">Mission Summary PDF</button
+      ><button id="export" class="primary">Download KMZ</button>
+    </div>
+    <main class="layout">
+      <section class="mapbox" id="map">
+        <div class="tiles" id="tiles"></div>
+        <svg class="route" id="route"></svg>
+        <div class="maptools">
+          <button data-mode="polygon">◇ Polygon</button
+          ><button data-mode="rectangle">▭ Rectangle</button
+          ><button data-mode="centerline">╱ Centerline</button><button data-mode="poi">◎ POI</button
+          ><button data-mode="waypoint" class="active">⌖ Waypoint</button
+          ><button data-mode="select" class="modehelp">Select</button
+          ><select id="maptype" aria-label="Map layer">
+            <option value="satellite">Satellite</option>
+            <option value="map">Map</option>
+            <option value="sectional">FAA Sectional</option>
+          </select>
+        </div>
+        <div id="centerlineControls" class="centerline-tools" hidden>
+          <label
+            >Centerline<select id="centerlineSelect">
+              <option value="-1">New centerline</option>
+            </select></label
+          ><label
+            ><span id="centerlineOffsetLabel">Offset each side (ft)</span
+            ><input id="centerlineOffset" type="number" min="0.1" step="0.1" value="50" /></label
+          ><button id="centerlineFinish" type="button">Finish line</button
+          ><small
+            >Click vertices, then double-click or press Enter to finish. Drag yellow-line handles to
+            edit.</small
+          >
+        </div>
+        <div class="hint" id="hint">
+          Click the map to add waypoints · drag to pan · wheel to zoom
+        </div>
+        <div class="maperror" id="maperror">
+          Map imagery could not be loaded. Check your internet connection; waypoint editing still
+          works.
+        </div>
+        <div class="attribution" id="attribution">Imagery © Esri and its providers</div>
+        <dialog id="wpEditor">
+          <div class="edithead" id="wpTitle">Edit waypoint</div>
+          <div class="editbody">
+            <div class="field">
+              <label>Latitude</label><input id="wpLat" type="number" step="0.0000001" />
+            </div>
+            <div class="field">
+              <label>Longitude</label><input id="wpLon" type="number" step="0.0000001" />
+            </div>
+            <label class="editcheck"
+              ><input id="wpDefaults" type="checkbox" /> Use mission-wide altitude, speed and
+              gimbal</label
+            >
+            <div class="field">
+              <label>Altitude</label><input id="wpAlt" type="number" step="0.1" />
+            </div>
+            <div class="field">
+              <label>Speed</label><input id="wpSpeed" type="number" step="0.1" />
+            </div>
+            <div class="field">
+              <label>Gimbal pitch (°)</label
+              ><input id="wpGimbal" type="number" min="-90" max="30" />
+            </div>
+            <div class="field">
+              <label>Camera action</label
+              ><select id="wpAction">
+                <option value="default">Use mission default</option>
+                <option value="none">No action</option>
+                <option value="takePhoto">Take photo</option>
+                <option value="startRecord">Start recording</option>
+                <option value="stopRecord">Stop recording</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Heading</label
+              ><select id="wpHeadingMode">
+                <option value="route">Follow route</option>
+                <option value="poi">Face POI</option>
+                <option value="fixed">Fixed angle</option>
+              </select>
+            </div>
+            <div class="field">
+              <label>Fixed heading (°)</label
+              ><input id="wpHeading" type="number" min="-180" max="180" step="1" />
+            </div>
+          </div>
+          <div class="editactions">
+            <button id="wpDelete" style="color: #a42b22">Delete waypoint</button>
+            <div>
+              <button id="wpCancel">Cancel</button>
+              <button id="wpSave" class="primary">Save</button>
+            </div>
+          </div>
+        </dialog>
+      </section>
+      <aside class="panel">
+        <h2>Mission settings</h2>
+        <div class="settings">
+          <details class="field full">
+            <summary>Camera and KMZ profile</summary>
+            <div class="detailbody">
+              <div class="field full split-note" id="aircraftProfileInfo"></div>
+              <div class="field full">
+                <a id="aircraftSpecLink" target="_blank" rel="noopener"
+                  >DJI camera specifications</a
+                >
+              </div>
+              <div class="field full">
+                <button id="registerAircraft" type="button">Register matching DJI KMZ</button
+                ><input id="aircraftReferenceFile" type="file" accept=".kmz" hidden /><button
+                  id="clearAircraftIdentity"
+                  type="button"
+                >
+                  Clear registered ID
+                </button>
+              </div>
+              <div class="field full split-note">
+                Select the aircraft first, then register a KMZ created on that exact model in DJI
+                Fly. This stores its aircraft ID in this browser.
+              </div>
+            </div>
+          </details>
+          <div class="field full">
+            <label>Mission name</label><input id="name" value="New waypoint mission" />
+          </div>
+          <div id="missionLimitBanner" class="field full mission-limit"></div>
+          <div class="field">
+            <label>Units</label
+            ><select id="units">
+              <option value="metric">Metric (m)</option>
+              <option value="imperial" selected>Imperial (ft)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Altitude (ft)</label><input id="alt" type="number" step="0.1" value="200" />
+          </div>
+          <div class="field">
+            <label>Speed (ft/s)</label><input id="speed" type="number" step="0.1" value="7" />
+          </div>
+          <div class="field">
+            <label>Gimbal pitch (°)</label
+            ><input id="gimbal" type="number" step="1" min="-90" max="30" value="-90" />
+          </div>
+          <div class="field">
+            <label>Camera activation</label
+            ><select id="cameraMode">
+              <option value="waypoint">Waypoint action</option>
+              <option value="camera" selected>Camera interval</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Waypoint camera action</label
+            ><select id="action">
+              <option value="none">No action</option>
+              <option value="takePhoto">Take photo</option>
+              <option value="startRecord">Start recording</option>
+              <option value="stopRecord">Stop recording</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Finish action</label
+            ><select id="finish">
+              <option value="noAction">Stop at last waypoint</option>
+              <option value="goHome">Return to home</option>
+              <option value="autoLand">Land</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Loss of Signal</label
+            ><select id="lossAction">
+              <option value="returnHome" selected>Return to home</option>
+              <option value="continue">Continue mission</option>
+              <option value="hover">Hover</option>
+              <option value="land">Land</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Height reference</label
+            ><select id="heightmode">
+              <option value="relativeToStartPoint">Relative to takeoff</option>
+              <option value="WGS84">WGS84</option>
+            </select>
+          </div>
+          <details open>
+            <summary>Coverage and POI</summary>
+            <div class="detailbody">
+              <div class="field">
+                <label>Path spacing</label
+                ><input id="spacing" type="number" value="102.81" step="0.1" />
+              </div>
+              <div class="field">
+                <label>Spacing units</label
+                ><select id="spacingunit">
+                  <option value="m">m</option>
+                  <option value="ft" selected>ft</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Line direction</label
+                ><select id="direction">
+                  <option value="0">East–West</option>
+                  <option value="45">45°</option>
+                  <option value="90">North–South</option>
+                  <option value="135">135°</option>
+                  <option value="followCenterline" disabled>Follow Centerline</option>
+                </select>
+              </div>
+              <div class="field full split-note" id="followCenterlineNote" hidden>
+                Parallel lanes follow the selected centerline within its bounds. Cross passes run
+                perpendicular to the line at each station.
+              </div>
+              <div class="field full">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer"
+                  ><input id="crossPaths" type="checkbox" style="width: auto; margin: 0" /> Add a
+                  perpendicular cross pass</label
+                >
+              </div>
+              <div class="field">
+                <label>Forward overlap (%)</label
+                ><input id="overlap" type="number" min="25" max="95" value="91.4" />
+              </div>
+              <div class="field">
+                <label>Side overlap (%)</label
+                ><input id="sideOverlap" type="number" min="25" max="95" value="80" />
+              </div>
+              <div class="field full overlap-warning" id="overlapWarning" hidden></div>
+              <div class="field">
+                <label>Photo resolution</label
+                ><select id="resolution">
+                  <option value="25">25 MP</option>
+                  <option value="100">100 MP</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>Shutter speed (1/s)</label
+                ><input id="shutterSpeed" type="number" min="1" step="1" value="200" />
+              </div>
+              <div class="field">
+                <label id="speedLimitLabel">Blur speed limit (ft/s)</label
+                ><input id="speedLimit" type="number" value="8.37" readonly />
+              </div>
+              <div class="field" id="intervalField">
+                <label>Camera shot interval (s)</label
+                ><input id="interval" type="number" min="2" step="0.1" value="2" />
+              </div>
+              <div class="field">
+                <label>Reverse path</label
+                ><select id="reverse">
+                  <option value="no">Off</option>
+                  <option value="yes">On</option>
+                </select>
+              </div>
+              <div class="field">
+                <label>POI mode</label
+                ><select id="poiMode">
+                  <option value="basic">Basic POI</option>
+                  <option value="scan">Scan POI</option>
+                </select>
+              </div>
+              <div class="field full">
+                <label>POI route shape</label
+                ><select id="poiRouteSource">
+                  <option value="circle">POI circle</option>
+                </select>
+              </div>
+              <div id="poiOutlineControls" class="field full" hidden>
+                <div class="detailbody">
+                  <div class="field">
+                    <label>Camera facing</label
+                    ><select id="poiFacing">
+                      <option value="perpendicular">Perpendicular to edge</option>
+                      <option value="center">Toward center</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label id="poiStandOffLabel">Exterior stand-off (ft)</label
+                    ><input id="poiStandOff" type="number" min="0.1" step="0.1" value="30" />
+                  </div>
+                  <div class="field full split-note">
+                    Select a drawn outline above. The flight path follows its exterior. At corners,
+                    perpendicular facing targets the nearest point on the outline. Generate again
+                    after editing the shape.
+                  </div>
+                </div>
+              </div>
+              <div class="field">
+                <label id="poiCountLabel">Waypoints per circle</label
+                ><input id="poiCount" type="number" min="8" max="120" value="40" />
+              </div>
+              <div id="scanControls" class="field full" hidden>
+                <div class="detailbody">
+                  <div class="field">
+                    <label>Number of circles</label
+                    ><input id="poiCircles" type="number" min="1" max="10" step="1" value="3" />
+                  </div>
+                  <div class="field">
+                    <label id="poiStepLabel">Vertical spacing (ft)</label
+                    ><input id="poiVerticalSpacing" type="number" min="0.1" step="0.1" value="10" />
+                  </div>
+                  <div class="field full">
+                    <label style="display: flex; align-items: center; gap: 8px; cursor: pointer"
+                      ><input id="poiDome" type="checkbox" style="width: auto; margin: 0" /> Dome
+                      mode</label
+                    >
+                  </div>
+                  <div id="poiDomeOptions" class="field full" hidden>
+                    <div class="detailbody">
+                      <div class="field">
+                        <label>Dome progression</label
+                        ><select id="poiDomeProgression">
+                          <option value="throughout">Throughout</option>
+                          <option value="number">Set Number</option>
+                        </select>
+                      </div>
+                      <div class="field" id="poiDomeNumberField" hidden>
+                        <label>Upper levels to taper</label
+                        ><select id="poiDomeNumber">
+                          <option value="1">1</option>
+                          <option value="2">2</option>
+                          <option value="3" selected>3</option>
+                        </select>
+                      </div>
+                      <div class="field full split-note">
+                        Throughout tapers each level after the first. Set Number tapers only the
+                        selected upper levels.
+                      </div>
+                    </div>
+                  </div>
+                  <div class="field" id="poiTaperField" hidden>
+                    <label>Radius reduction per circle (%)</label
+                    ><input id="poiTaper" type="number" min="0" max="90" step="0.1" value="10" />
+                  </div>
+                  <div class="field full split-note" id="poiScanSummary"></div>
+                </div>
+              </div>
+              <div class="field full">
+                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer"
+                  ><input id="poiAutoAim" type="checkbox" checked style="width: auto; margin: 0" />
+                  Auto Aim at POI</label
+                >
+              </div>
+              <div class="field" id="poiElevationField">
+                <label id="poiElevationLabel">POI elevation (ft)</label
+                ><input
+                  id="poiElevation"
+                  type="number"
+                  step="0.1"
+                  value="0"
+                  title="Target elevation relative to takeoff"
+                />
+              </div>
+              <div class="field full split-note" id="poiAimStatus"></div>
+              <button id="generate" class="primary">Generate coverage route</button
+              ><button id="generatePoi" class="primary">Generate POI orbit</button>
+            </div>
+          </details>
+          <details id="splitDetails">
+            <summary>Mission size and split</summary>
+            <div class="detailbody">
+              <div class="field full">
+                <label>Split rule</label
+                ><select id="splitRule">
+                  <option value="both" selected>Both limits (recommended)</option>
+                  <option value="waypoints">Waypoint count</option>
+                  <option value="time">Estimated route time</option>
+                </select>
+              </div>
+              <div class="field split-limit">
+                <label>Maximum waypoints per file</label
+                ><input
+                  id="maxSegmentPoints"
+                  type="number"
+                  min="2"
+                  max="100"
+                  step="1"
+                  value="100"
+                />
+              </div>
+              <div class="field split-limit">
+                <label>Maximum route time (minutes)</label
+                ><input id="maxSegmentMinutes" type="number" min="1" step="1" value="20" />
+              </div>
+              <div class="field full split-note">
+                Every KMZ is limited to 100 waypoints. Route time excludes the return flight.
+              </div>
+              <div class="field full split-preview" id="splitPreview">
+                Add at least two waypoints to preview mission segments.
+              </div>
+              <button id="downloadSegments" class="primary" style="grid-column: 1/-1" disabled>
+                Download split KMZ batch
+              </button>
+            </div>
+          </details>
+          <details>
+            <summary>Save current settings as preset</summary>
+            <div class="detailbody">
+              <div class="field">
+                <label>Preset name</label
+                ><input id="presetname" placeholder="e.g. 70m mapping slow" />
+              </div>
+              <button id="savepreset">Save preset</button>
+              <div class="field full">
+                <label>Saved presets</label
+                ><select id="presets"></select>
+              </div>
+              <button id="loadpreset">Load preset</button>
+            </div>
+          </details>
+        </div>
+        <h2 class="waypoints-head">
+          Waypoints <span id="count"></span
+          ><button id="expandWaypoints" type="button">Expand list</button>
+        </h2>
+        <div class="list" id="list"></div>
+        <div class="status" id="status">Choose a map tool, add waypoints, or draw an area.</div>
+      </aside>
+    </main>
+    <div class="foot">
+      Map tiles require an internet connection. Airspace, obstacles and weather are shown for
+      reference only and may be incomplete or outdated. The Pilot in Command is responsible for
+      verifying current conditions, restrictions, required authorizations and aircraft limits before
+      flight. Review the mission in DJI Fly before flight.
+    </div>
+
+    <script src="js/map.js"></script>
+    <script src="js/history.js"></script>
+    <script src="js/centerline.js"></script>
+    <script src="js/waypoints.js"></script>
+    <script src="js/editor.js"></script>
+    <script src="js/coverage.js"></script>
+    <script src="js/mission-files.js"></script>
+    <script src="js/poi.js"></script>
+    <script src="js/mission-settings.js"></script>
+    <script src="js/report.js"></script>
+    <script src="js/app.js"></script>
+    <script src="js/classic-3d.js"></script>
+
+    <!-- MapLibre viewer start -->
+    <link rel="stylesheet" href="css/maplibre.css">
+    <script src="js/vendor/maplibre-gl.js"></script>
+    <script src="js/terrain-view.js"></script>
+    <!-- MapLibre viewer end -->
+
+    <!-- Location search start -->
+    <link rel="stylesheet" href="css/search.css">
+    <script src="js/location-search.js"></script>
+    <!-- Location search end -->
+
+    <!-- Transmission layer start -->
+    <link rel="stylesheet" href="css/transmission.css">
+    <script src="js/transmission.js"></script>
+    <!-- Transmission layer end -->
+
+    <!-- Preflight workspace start -->
+    <link rel="stylesheet" href="css/preflight.css">
+    <script src="js/preflight.js"></script>
+    <!-- Preflight workspace end -->
+
+    <!-- Mission report location start -->
+    <script src="js/report-location.js"></script>
+    <!-- Mission report location end -->
+  </body>
+</html>
